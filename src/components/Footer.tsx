@@ -99,11 +99,19 @@ export function Footer({ onSelectService }: FooterProps) {
                   {BRAND_INFO.phone}
                 </a>
               </div>
-              <div className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-[#88B1CD]" />
-                <a href={BRAND_INFO.emailHref} className="transition-colors hover:text-white">
-                  {BRAND_INFO.email}
-                </a>
+              <div className="flex items-start gap-2.5">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#88B1CD]" />
+                <div className="flex flex-col gap-1">
+                  <a href={BRAND_INFO.emailHref} className="transition-colors hover:text-white">
+                    {BRAND_INFO.email}
+                  </a>
+                  <a
+                    href={BRAND_INFO.secondaryEmailHref}
+                    className="transition-colors hover:text-white"
+                  >
+                    {BRAND_INFO.secondaryEmail}
+                  </a>
+                </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Globe className="h-4 w-4 shrink-0 text-[#88B1CD]" />

@@ -42,7 +42,7 @@ export function ContactSection({
     const body = encodeURIComponent(
       `Full Name: ${fullName}\nCompany Name: ${companyName || 'N/A'}\nBusiness Email: ${businessEmail}\nPhone Number: ${phoneNumber || 'N/A'}\nService of Interest: ${selectedService}\n\nProject Requirements:\n${message}`,
     );
-    return `${BRAND_INFO.emailHref}?subject=${subject}&body=${body}`;
+    return `mailto:${BRAND_INFO.email}?cc=${encodeURIComponent(BRAND_INFO.secondaryEmail)}&subject=${subject}&body=${body}`;
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -72,6 +72,8 @@ export function ContactSection({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            to: [...BRAND_INFO.enquiryRecipients],
+            cc: BRAND_INFO.secondaryEmail,
             fullName: trimmedName,
             companyName: companyName.trim(),
             businessEmail: trimmedEmail,
@@ -91,7 +93,7 @@ export function ContactSection({
       }
     } catch {
       setErrorMessage(
-        `Unable to reach the submission endpoint right now. Please email ${BRAND_INFO.email} directly or call ${BRAND_INFO.phone}.`,
+        `Unable to reach the submission endpoint right now. Please email ${BRAND_INFO.email} and ${BRAND_INFO.secondaryEmail} directly or call ${BRAND_INFO.phone}.`,
       );
     } finally {
       setIsSubmitting(false);
@@ -170,12 +172,20 @@ export function ContactSection({
                 </div>
                 <div>
                   <h3 className="font-[Manrope] text-sm font-bold text-[#1D1B56]">Email</h3>
-                  <a
-                    href={BRAND_INFO.emailHref}
-                    className="mt-1 inline-block text-sm font-medium text-[#168C89] transition-colors hover:text-[#7570B0]"
-                  >
-                    {BRAND_INFO.email}
-                  </a>
+                  <div className="mt-1 flex flex-col gap-1">
+                    <a
+                      href={BRAND_INFO.emailHref}
+                      className="inline-block text-sm font-medium text-[#168C89] transition-colors hover:text-[#7570B0]"
+                    >
+                      {BRAND_INFO.email}
+                    </a>
+                    <a
+                      href={BRAND_INFO.secondaryEmailHref}
+                      className="inline-block text-sm font-medium text-[#168C89] transition-colors hover:text-[#7570B0]"
+                    >
+                      {BRAND_INFO.secondaryEmail}
+                    </a>
+                  </div>
                 </div>
               </div>
 
@@ -248,7 +258,10 @@ export function ContactSection({
                           className="inline-flex items-center gap-2 rounded-lg bg-[#7570B0] px-4 py-2 font-[Manrope] text-xs font-semibold text-white hover:bg-[#5D5899]"
                         >
                           <Mail className="h-3.5 w-3.5" />
-                          <span>Open Pre-filled Email to {BRAND_INFO.email}</span>
+                          <span>
+                            Open Pre-filled Email to {BRAND_INFO.email} &amp;{' '}
+                            {BRAND_INFO.secondaryEmail}
+                          </span>
                         </a>
                         <button
                           type="button"

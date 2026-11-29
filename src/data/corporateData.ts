@@ -23,6 +23,9 @@ export const BRAND_INFO = {
   phoneHref: 'tel:+919502471357',
   email: 'sales@Integrum.in',
   emailHref: 'mailto:sales@Integrum.in',
+  secondaryEmail: 'santosh.adla@integrum.in',
+  secondaryEmailHref: 'mailto:santosh.adla@integrum.in',
+  enquiryRecipients: ['sales@Integrum.in', 'santosh.adla@integrum.in'] as const,
   website: 'https://www.integrum.in',
 } as const;
 
@@ -284,9 +287,9 @@ export const LEADERSHIP_TEAM: LeaderProfile[] = [
   {
     id: 'santosh-adla',
     name: 'Dr. Santosh Kumar Adla',
-    role: 'DIRECTOR',
+    role: 'Director & Chief Executive Officer',
     photoSrc: '/media/leader-santosh.png',
-    photoAlt: 'Dr. Santosh Kumar Adla, Director of Integrum Life Sciences',
+    photoAlt: 'Dr. Santosh Kumar Adla, Director & Chief Executive Officer of Integrum Life Sciences',
     paragraphs: [
       'Dr. Santosh Kumar Adla is a pharmaceutical research professional with over 19 years of international experience across Europe and India. He holds a PhD in Organic Chemistry from the Technical University of Braunschweig, Germany, and has held research positions at leading European institutions including Masaryk University, Czech Academy of Sciences, and the University of Eastern Finland.',
       'His experience spans synthetic organic chemistry, medicinal chemistry, drug discovery, CNS research, nucleoside chemistry, and drug delivery. He has authored 27 international publications and brings deep expertise in scientific project leadership, strategic planning, business development, and international collaborations.',
@@ -295,9 +298,9 @@ export const LEADERSHIP_TEAM: LeaderProfile[] = [
   {
     id: 'narasimha-rao',
     name: 'Dr. Bandaru Narasimha Rao',
-    role: 'MANAGING DIRECTOR',
+    role: 'Founder & Managing Director',
     photoSrc: '/media/leader-narasimha.png',
-    photoAlt: 'Dr. Bandaru Narasimha Rao, Managing Director of Integrum Life Sciences',
+    photoAlt: 'Dr. Bandaru Narasimha Rao, Founder & Managing Director of Integrum Life Sciences',
     paragraphs: [
       "Dr. Bandaru Narasimha Rao brings 21 years of research experience in CRO and process R&D, having previously contributed to leading pharmaceutical organizations including Dr. Reddy's Laboratories, GVK Bio Sciences, Sai Life Sciences, and Firmus Labs.",
       'His expertise encompasses bulk unit operations, process R&D, and synthesis of CRDMO, CRAMS, CRO molecules, and fine chemicals ranging from milligram to multi-kilogram scale—driving projects from development through to successful commercialization.',
