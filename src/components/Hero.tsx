@@ -128,7 +128,7 @@ export function Hero({ onEnquireNow }: HeroProps) {
       {/* Subtle Ambient Sphere Halo & Restrained Bottom-Left Light Streak */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_94%_52%,rgba(136,177,205,0.16),rgba(117,112,176,0.14)_34%,transparent_64%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_96%_50%,rgba(148,140,245,0.28),rgba(136,177,205,0.16)_30%,transparent_62%)]"
       />
       <div
         aria-hidden="true"
