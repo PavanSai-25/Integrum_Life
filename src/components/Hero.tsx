@@ -128,22 +128,20 @@ export function Hero({ onEnquireNow }: HeroProps) {
       {/* Subtle Ambient Sphere Halo & Restrained Bottom-Left Light Streak */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_94%_52%,rgba(136,177,205,0.34),rgba(117,112,176,0.24)_32%,transparent_64%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_94%_52%,rgba(136,177,205,0.16),rgba(117,112,176,0.14)_34%,transparent_64%)]"
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-[42rem] -rotate-12 bg-gradient-to-r from-transparent via-[#88B1CD]/22 to-transparent blur-xl"
       />
 
-      {/* Massive Half-Visible Interactive 3D Molecular Sphere Emerging from Right Edge */}
+      {/* Massive Half-Visible Interactive 3D Glass-and-Chrome Molecular Sphere Centered at Right Viewport Edge */}
       <div
         className="
-          pointer-events-auto absolute z-10
-          right-[-215px] top-[62%] h-[410px] w-[410px] -translate-y-1/2 opacity-45
-          sm:right-[-190px] sm:top-[58%] sm:h-[480px] sm:w-[480px] sm:opacity-60
-          md:right-auto md:left-full md:top-[52%] md:h-[780px] md:w-[780px] md:-translate-x-[36%] md:opacity-95
-          lg:h-[980px] lg:w-[980px] lg:-translate-x-[45%] lg:opacity-100
-          xl:h-[1120px] xl:w-[1120px] xl:-translate-x-[46%]
+          pointer-events-auto absolute left-full top-1/2 z-10
+          h-[clamp(380px,62vw,1160px)] w-[clamp(380px,62vw,1160px)]
+          -translate-x-1/2 -translate-y-1/2
+          opacity-50 sm:opacity-70 md:opacity-95 lg:opacity-100
         "
       >
         <WebGLErrorBoundary>
