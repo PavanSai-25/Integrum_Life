@@ -7,7 +7,6 @@ interface AtomNode {
   position: THREE.Vector3;
   radius: number;
   phase: number;
-  layer: 'outer' | 'inner';
   neighborBondIds: number[];
 }
 
@@ -44,26 +43,23 @@ function seededRandom(seed: number): () => number {
 }
 
 /**
- * Builds a mathematically true, unmistakably circular geodesic-molecular sphere:
- * - Outer shell vertices extracted from a subdivided Icosahedron (exact radius R = 3.30)
- *   so the outer silhouette is a proper round sphere from every 3D rotation angle.
- * - Inner icosahedral hub layer (radius R = 1.92) linked into the outer shell for
- *   deep 3D volumetric glass intersections without disturbing the crisp circular perimeter.
+ * Builds a clean, spacious, GENUINELY HOLLOW 3D molecular sphere:
+ * - Zero interior/center clutter: every molecule sits cleanly on the spherical shell
+ *   (detail=1 icosahedron projected onto R = 3.72 on desktop / 3.45 on compact) so
+ *   you see cleanly through the front glass lattice to the softly recessed back shell.
+ * - Balanced atom diameters (0.29 - 0.39) with wide open pentagonal/hexagonal spacing.
  */
-function buildProperMolecularSphere(compact: boolean): MolecularNetworkData {
+function buildHollowMolecularSphere(compact: boolean): MolecularNetworkData {
   const rand = seededRandom(884213);
   const atoms: AtomNode[] = [];
   const bonds: BondEdge[] = [];
   const edgeSet = new Set<string>();
   const up = new THREE.Vector3(0, 1, 0);
 
-  const OUTER_R = 3.3;
-  const INNER_R = 1.9;
+  const SPHERE_R = compact ? 3.42 : 3.72;
 
-  // 1. Extract deduplicated spherical vertices from IcosahedronGeometry (detail=1 => 42 exact spherical nodes)
-  const ico = new THREE.IcosahedronGeometry(OUTER_R, 1);
+  const ico = new THREE.IcosahedronGeometry(SPHERE_R, 1);
   const posAttr = ico.getAttribute('position');
-  const outerIndices: number[] = [];
   const vertexMap = new Map<string, number>();
 
   for (let i = 0; i < posAttr.count; i++) {
@@ -72,45 +68,18 @@ function buildProperMolecularSphere(compact: boolean): MolecularNetworkData {
     if (!vertexMap.has(key)) {
       const id = atoms.length;
       vertexMap.set(key, id);
-      outerIndices.push(id);
       atoms.push({
         id,
         position: v,
-        radius: 0.34 + rand() * 0.11,
+        radius: (compact ? 0.27 : 0.3) + rand() * 0.09,
         phase: rand() * Math.PI * 2,
-        layer: 'outer',
         neighborBondIds: [],
       });
     }
   }
   ico.dispose();
 
-  // 2. Inner volumetric core hubs from base Icosahedron (12 nodes) for deep internal 3D truss structure
-  const coreIco = new THREE.IcosahedronGeometry(INNER_R, 0);
-  const coreAttr = coreIco.getAttribute('position');
-  const innerIndices: number[] = [];
-  const coreMap = new Map<string, number>();
-
-  for (let i = 0; i < coreAttr.count; i++) {
-    const v = new THREE.Vector3(coreAttr.getX(i), coreAttr.getY(i), coreAttr.getZ(i));
-    const key = `${Math.round(v.x * 100)},${Math.round(v.y * 100)},${Math.round(v.z * 100)}`;
-    if (!coreMap.has(key)) {
-      const id = atoms.length;
-      coreMap.set(key, id);
-      innerIndices.push(id);
-      atoms.push({
-        id,
-        position: v,
-        radius: 0.25 + rand() * 0.08,
-        phase: rand() * Math.PI * 2,
-        layer: 'inner',
-        neighborBondIds: [],
-      });
-    }
-  }
-  coreIco.dispose();
-
-  const addBond = (aIdx: number, bIdx: number, radiusScale = 1.0) => {
+  const addBond = (aIdx: number, bIdx: number) => {
     if (aIdx === bIdx) return;
     const key = aIdx < bIdx ? `${aIdx}-${bIdx}` : `${bIdx}-${aIdx}`;
     if (edgeSet.has(key)) return;
@@ -119,14 +88,13 @@ function buildProperMolecularSphere(compact: boolean): MolecularNetworkData {
     const a = atoms[aIdx];
     const b = atoms[bIdx];
     const delta = new THREE.Vector3().subVectors(b.position, a.position);
-    const dist = delta.length();
-    if (dist < 0.4) return;
-
-    // Extend slightly inside each glass sphere wall so flared bells join cleanly
     const dir = delta.clone().normalize();
-    const start = a.position.clone().addScaledVector(dir, a.radius * 0.65);
-    const end = b.position.clone().addScaledVector(dir, -b.radius * 0.65);
-    const span = Math.max(0.2, start.distanceTo(end));
+
+    // Seat bond collars deep enough inside the curved sphere perimeter while fading
+    // their alpha gently so joints melt liquid-smooth with zero hard seam lines
+    const start = a.position.clone().addScaledVector(dir, a.radius * 0.58);
+    const end = b.position.clone().addScaledVector(dir, -b.radius * 0.58);
+    const span = Math.max(0.25, start.distanceTo(end));
     const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
     const quat = new THREE.Quaternion().setFromUnitVectors(up, dir);
 
@@ -138,68 +106,41 @@ function buildProperMolecularSphere(compact: boolean): MolecularNetworkData {
       mid,
       quat,
       length: span,
-      radius: (0.048 + rand() * 0.014) * radiusScale,
+      radius: compact ? 0.032 : 0.036,
     });
 
     a.neighborBondIds.push(bondId);
     b.neighborBondIds.push(bondId);
   };
 
-  // 3. Connect outer geodesic shell (chord ~1.72..2.05) cleanly preserving a crisp sphere
-  for (let i = 0; i < outerIndices.length; i++) {
-    const aId = outerIndices[i];
-    for (let j = i + 1; j < outerIndices.length; j++) {
-      const bId = outerIndices[j];
-      const d = atoms[aId].position.distanceTo(atoms[bId].position);
-      if (d > 1.4 && d < 2.2) {
-        addBond(aId, bId, 1.0);
+  // Connect only spherical surface neighbors (hollow geodesic-molecular architecture)
+  const minChord = SPHERE_R * 0.42;
+  const maxChord = SPHERE_R * 0.67;
+
+  for (let i = 0; i < atoms.length; i++) {
+    for (let j = i + 1; j < atoms.length; j++) {
+      const d = atoms[i].position.distanceTo(atoms[j].position);
+      if (d > minChord && d < maxChord) {
+        addBond(i, j);
       }
     }
   }
 
-  // 4. Connect selective internal truss spokes from inner core nodes to nearest outer hubs
-  // for clean 3D depth without overcrowding the foreground geometric sphere lattice
-  for (let idx = 0; idx < innerIndices.length; idx++) {
-    const inId = innerIndices[idx];
-    const sorted = outerIndices
-      .map((outId) => ({
-        outId,
-        dist: atoms[inId].position.distanceTo(atoms[outId].position),
-      }))
-      .sort((x, y) => x.dist - y.dist);
-
-    const links = compact ? 1 : idx % 2 === 0 ? 2 : 1;
-    for (let k = 0; k < links && k < sorted.length; k++) {
-      addBond(inId, sorted[k].outId, 0.72);
-    }
-  }
-
-  // Link adjacent inner core nodes cleanly
-  for (let i = 0; i < innerIndices.length; i++) {
-    const aId = innerIndices[i];
-    for (let j = i + 1; j < innerIndices.length; j++) {
-      const bId = innerIndices[j];
-      if (atoms[aId].position.distanceTo(atoms[bId].position) < 2.25) {
-        addBond(aId, bId, 0.72);
-      }
-    }
-  }
-
-  // 5. Peripheral translucent floating bokeh glass droplets kept strictly within frustum
+  // Gentle translucent floating glass droplets around perimeter (strictly inside frustum)
   const dropletCount = compact ? 4 : 6;
   const droplets: FloatingDroplet[] = [];
   for (let i = 0; i < dropletCount; i++) {
-    const theta = (i / dropletCount) * Math.PI * 2 + rand() * 0.4;
-    const phi = 0.65 + rand() * 1.75;
-    const rad = 3.68 + rand() * 0.34;
+    const theta = (i / dropletCount) * Math.PI * 2 + rand() * 0.35;
+    const phi = 0.72 + rand() * 1.65;
+    const rad = SPHERE_R + 0.32 + rand() * 0.25;
     droplets.push({
       basePos: new THREE.Vector3(
         rad * Math.sin(phi) * Math.cos(theta),
-        rad * Math.cos(phi) * 0.85,
+        rad * Math.cos(phi) * 0.82,
         rad * Math.sin(phi) * Math.sin(theta),
       ),
-      radius: 0.095 + rand() * 0.09,
-      speed: 0.35 + rand() * 0.4,
+      radius: 0.095 + rand() * 0.085,
+      speed: 0.32 + rand() * 0.35,
       phase: rand() * Math.PI * 2,
     });
   }
@@ -208,27 +149,27 @@ function buildProperMolecularSphere(compact: boolean): MolecularNetworkData {
 }
 
 /**
- * Hourglass-flared crystal glass bond geometry matching blown-glass / chrome joints.
+ * Wide liquid-bell hourglass bond geometry whose curvature blends cleanly
+ * into adjacent spherical sockets without sharp step edges.
  */
-function createGlassBondGeometry(): THREE.LatheGeometry {
+function createSeamlessBondGeometry(): THREE.LatheGeometry {
   const points: THREE.Vector2[] = [];
-  const steps = 20;
+  const steps = 24;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const y = t - 0.5;
     const endNorm = Math.abs(y) * 2;
-    const flare = Math.pow(endNorm, 2.8) * 1.15;
+    const flare = Math.pow(endNorm, 2.5) * 1.1;
     points.push(new THREE.Vector2(1.0 + flare, y));
   }
-  const geom = new THREE.LatheGeometry(points, 18);
+  const geom = new THREE.LatheGeometry(points, 20);
   geom.computeVertexNormals();
   return geom;
 }
 
 /**
- * High-contrast violet-indigo-silver studio reflection cyclorama crafted specifically
- * for glossy crystal glassmorphism: deep indigo horizon band creates optical refraction
- * depth inside spheres, framed by blazing silver softboxes and violet-blue caustics.
+ * High-contrast pearl-silver & royal amethyst-violet studio reflection dome
+ * calibrated for bright glossy glassmorphism highlights.
  */
 function createGlassmorphismStudioEnv(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -238,43 +179,43 @@ function createGlassmorphismStudioEnv(): THREE.CanvasTexture {
 
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
   grad.addColorStop(0.0, '#FFFFFF');
-  grad.addColorStop(0.18, '#E6E1FF');
+  grad.addColorStop(0.18, '#ECE7FF');
   grad.addColorStop(0.42, '#352A7D');
   grad.addColorStop(0.52, '#161144');
-  grad.addColorStop(0.68, '#5E51B8');
-  grad.addColorStop(0.86, '#D0C5FF');
-  grad.addColorStop(1.0, '#F5F2FF');
+  grad.addColorStop(0.68, '#6557C2');
+  grad.addColorStop(0.86, '#D9CEFF');
+  grad.addColorStop(1.0, '#FAF8FF');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Luminous violet/lavender optical bounce lobe matching Integrum violet identity
-  const violetGlow = ctx.createRadialGradient(355, 138, 10, 355, 138, 130);
-  violetGlow.addColorStop(0, 'rgba(216, 198, 255, 0.95)');
-  violetGlow.addColorStop(0.5, 'rgba(154, 134, 245, 0.58)');
+  // Bright amethyst-lavender side glow
+  const violetGlow = ctx.createRadialGradient(355, 138, 10, 355, 138, 132);
+  violetGlow.addColorStop(0, 'rgba(224, 208, 255, 0.96)');
+  violetGlow.addColorStop(0.5, 'rgba(158, 138, 248, 0.6)');
   violetGlow.addColorStop(1, 'rgba(139, 132, 232, 0)');
   ctx.fillStyle = violetGlow;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Silver-lavender left-upper specular lobe (replaces sky cyan with crisp pearl-silver)
-  const pearlGlow = ctx.createRadialGradient(132, 82, 8, 132, 82, 108);
-  pearlGlow.addColorStop(0, 'rgba(242, 238, 255, 0.92)');
-  pearlGlow.addColorStop(1, 'rgba(220, 212, 255, 0)');
+  // Crisp white-pearl key bloom
+  const pearlGlow = ctx.createRadialGradient(132, 78, 8, 132, 78, 112);
+  pearlGlow.addColorStop(0, 'rgba(255, 252, 255, 0.95)');
+  pearlGlow.addColorStop(1, 'rgba(228, 220, 255, 0)');
   ctx.fillStyle = pearlGlow;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Crisp studio softbox key windows (sharp lens reflections on glass)
+  // Crisp studio softbox key windows for glossy lens shine
   ctx.fillStyle = '#FFFFFF';
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
-      ctx.fillRect(58 + col * 34, 30 + row * 22, 27, 16);
+      ctx.fillRect(56 + col * 34, 28 + row * 22, 28, 17);
     }
   }
 
-  // Secondary rim softbox panel
-  ctx.fillStyle = '#F6FAFF';
+  // Secondary rim softbox
+  ctx.fillStyle = '#FFFFFF';
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 2; col++) {
-      ctx.fillRect(346 + col * 34, 44 + row * 20, 27, 15);
+      ctx.fillRect(346 + col * 34, 42 + row * 20, 28, 16);
     }
   }
 
@@ -289,8 +230,11 @@ const GLASS_VERTEX_SHADER = /* glsl */ `
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
   varying vec3 vInstanceTint;
+  varying float vLocalY;
 
   void main() {
+    vLocalY = position.y;
+
     #ifdef USE_INSTANCING
       mat4 m = modelMatrix * instanceMatrix;
       vec4 worldPos = m * vec4(position, 1.0);
@@ -317,6 +261,7 @@ const GLASS_SPHERE_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
   varying vec3 vInstanceTint;
+  varying float vLocalY;
 
   const float PI = 3.14159265359;
 
@@ -342,46 +287,48 @@ const GLASS_SPHERE_FRAGMENT_SHADER = /* glsl */ `
       texture2D(uEnvMap, dirToEquirectUV(refrB)).b
     );
 
-    // Crisp outer mirror reflection of studio windows & silver-lavender bounce
-    vec3 reflDir = reflect(-V, N);
-    vec3 reflected = texture2D(uEnvMap, dirToEquirectUV(reflDir)).rgb;
+    vec3 reflected = texture2D(uEnvMap, dirToEquirectUV(reflect(-V, N))).rgb;
 
-    // Signature optical glass meniscus: deep indigo-violet contrast band just inside rim,
-    // luminous pearl-silver center glow
-    float innerContrast = smoothstep(0.14, 0.42, ndotv);
-    vec3 glassBody = refracted * mix(vec3(0.46, 0.38, 0.92), vec3(1.1, 1.06, 1.24), innerContrast);
+    // Optical glass depth gradient: rich amethyst-indigo inner ring -> luminous pearl center
+    float innerContrast = smoothstep(0.14, 0.44, ndotv);
+    vec3 glassBody = refracted * mix(vec3(0.46, 0.38, 0.92), vec3(1.12, 1.08, 1.24), innerContrast);
 
-    // Razor-sharp Fresnel lavender-pearl-white crystal rim
-    float fresnel = pow(1.0 - ndotv, 2.35);
-    vec3 rimGlowColor = mix(vec3(0.84, 0.76, 1.0), vec3(0.99, 0.98, 1.0), fresnel);
+    // Razor-sharp Fresnel crystal rim shine
+    float fresnel = pow(1.0 - ndotv, 2.25);
+    vec3 rimGlowColor = mix(vec3(0.86, 0.78, 1.0), vec3(1.0, 0.99, 1.0), fresnel);
 
-    // Dual studio specular hotspots (crisp silver-white key + lavender-violet lower caustic)
+    // High-gloss dual specular studio highlights for extra crystal shine
     vec3 keyDir = normalize(vec3(-0.48, 0.62, 0.68));
-    float keySpec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 115.0) * 1.85;
+    float keySpec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 130.0) * 2.35;
 
     vec3 secDir = normalize(vec3(0.55, -0.45, 0.58));
-    float secSpec = pow(max(dot(N, normalize(secDir + V)), 0.0), 50.0) * 0.88;
+    float secSpec = pow(max(dot(N, normalize(secDir + V)), 0.0), 46.0) * 1.05;
 
-    vec3 finalColor = mix(glassBody, reflected * 1.14, clamp(fresnel * 1.25, 0.0, 0.95));
-    finalColor += rimGlowColor * (fresnel * 0.55);
-    finalColor += vec3(1.0, 0.99, 1.0) * keySpec + vec3(0.86, 0.76, 1.0) * secSpec;
+    vec3 finalColor = mix(glassBody, reflected * 1.18, clamp(fresnel * 1.25, 0.0, 0.96));
+    finalColor += rimGlowColor * (fresnel * 0.62);
+    finalColor += vec3(1.0, 0.99, 1.0) * keySpec + vec3(0.88, 0.78, 1.0) * secSpec;
 
-    // Hover state boosts violet-silver crystal brilliance
-    finalColor = mix(finalColor, finalColor * 1.3 + vec3(0.26, 0.22, 0.5), uHover);
+    // Subtle 3D depth separation: front hemisphere shines crisply, back hemisphere recedes softly
+    // reinforcing the hollow spherical volume
+    float depthCue = smoothstep(-4.0, 2.8, vWorldPos.z);
+    finalColor *= mix(0.68, 1.06, depthCue);
 
-    // Translucent crystal glass center letting hero lab background pass cleanly through
-    float alpha = clamp(mix(0.28, 0.96, fresnel * 1.15 + keySpec * 0.55), 0.0, 0.98);
+    finalColor = mix(finalColor, finalColor * 1.32 + vec3(0.26, 0.22, 0.52), uHover);
+
+    float alpha = clamp(mix(0.22, 0.96, fresnel * 1.18 + keySpec * 0.55), 0.0, 0.98);
+    alpha *= mix(0.64, 1.0, depthCue);
     alpha = max(alpha, uHover * 0.85);
 
     gl_FragColor = vec4(finalColor * vInstanceTint, alpha);
   }
 `;
 
-const GLASS_TUBE_FRAGMENT_SHADER = /* glsl */ `
+const GLASS_BOND_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uEnvMap;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
   varying vec3 vInstanceTint;
+  varying float vLocalY;
 
   const float PI = 3.14159265359;
 
@@ -399,16 +346,23 @@ const GLASS_TUBE_FRAGMENT_SHADER = /* glsl */ `
     vec3 refl = texture2D(uEnvMap, dirToEquirectUV(reflect(-V, N))).rgb;
     vec3 refr = texture2D(uEnvMap, dirToEquirectUV(refract(-V, N, 0.67))).rgb;
 
-    float fresnel = pow(1.0 - ndotv, 1.9);
-    vec3 edgeHighlight = mix(vec3(0.84, 0.78, 1.0), vec3(1.0, 1.0, 1.0), fresnel);
+    float fresnel = pow(1.0 - ndotv, 1.85);
+    vec3 edgeHighlight = mix(vec3(0.85, 0.78, 1.0), vec3(1.0, 1.0, 1.0), fresnel);
 
     vec3 keyDir = normalize(vec3(-0.5, 0.65, 0.65));
-    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 64.0) * 1.3;
+    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 72.0) * 1.6;
 
-    vec3 col = mix(refr * vec3(0.72, 0.66, 1.06), refl * 1.16, fresnel);
-    col += edgeHighlight * (fresnel * 0.5) + vec3(0.98, 0.97, 1.0) * spec;
+    vec3 col = mix(refr * vec3(0.74, 0.68, 1.06), refl * 1.2, fresnel);
+    col += edgeHighlight * (fresnel * 0.56) + vec3(0.99, 0.98, 1.0) * spec;
 
-    float alpha = clamp(mix(0.28, 0.94, fresnel * 1.2 + spec * 0.45), 0.0, 0.96);
+    float depthCue = smoothstep(-4.0, 2.8, vWorldPos.z);
+    col *= mix(0.62, 1.05, depthCue);
+
+    // Gently dissolve bond ends into the curved glass wall so sockets blend seamlessly
+    float endFeather = 1.0 - smoothstep(0.26, 0.44, abs(vLocalY));
+    float alpha = clamp(mix(0.22, 0.92, fresnel * 1.15 + spec * 0.45), 0.0, 0.95);
+    alpha *= mix(0.52, 1.0, depthCue) * endFeather;
+
     gl_FragColor = vec4(col * vInstanceTint, alpha);
   }
 `;
@@ -436,7 +390,7 @@ function MolecularSphereAssembly({
   const hoveredAtomRef = useRef<number | null>(null);
   const prevHoveredAtomRef = useRef<number | null>(null);
 
-  const network = useMemo(() => buildProperMolecularSphere(compact), [compact]);
+  const network = useMemo(() => buildHollowMolecularSphere(compact), [compact]);
   const envTexture = useMemo(() => createGlassmorphismStudioEnv(), []);
 
   useEffect(() => {
@@ -448,7 +402,7 @@ function MolecularSphereAssembly({
   const sharedAssets = useMemo(() => {
     const seg = compact ? 22 : 34;
     const sphereGeom = new THREE.SphereGeometry(1, seg, seg);
-    const bondGeom = createGlassBondGeometry();
+    const bondGeom = createSeamlessBondGeometry();
 
     const sphereGlassMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -472,12 +426,12 @@ function MolecularSphereAssembly({
       depthWrite: true,
     });
 
-    const tubeGlassMat = new THREE.ShaderMaterial({
+    const bondGlassMat = new THREE.ShaderMaterial({
       uniforms: {
         uEnvMap: { value: envTexture },
       },
       vertexShader: GLASS_VERTEX_SHADER,
-      fragmentShader: GLASS_TUBE_FRAGMENT_SHADER,
+      fragmentShader: GLASS_BOND_FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
     });
@@ -498,7 +452,7 @@ function MolecularSphereAssembly({
       bondGeom,
       sphereGlassMat,
       hoverGlassMat,
-      tubeGlassMat,
+      bondGlassMat,
       dropletMat,
     };
   }, [compact, envTexture]);
@@ -509,12 +463,12 @@ function MolecularSphereAssembly({
       sharedAssets.bondGeom.dispose();
       sharedAssets.sphereGlassMat.dispose();
       sharedAssets.hoverGlassMat.dispose();
-      sharedAssets.tubeGlassMat.dispose();
+      sharedAssets.bondGlassMat.dispose();
       sharedAssets.dropletMat.dispose();
     };
   }, [sharedAssets]);
 
-  const defaultBondTint = useMemo(() => new THREE.Color('#F0ECFF'), []);
+  const defaultBondTint = useMemo(() => new THREE.Color('#F2EEFF'), []);
   const highlightBondTint = useMemo(() => new THREE.Color('#FFFFFF'), []);
 
   useEffect(() => {
@@ -563,8 +517,8 @@ function MolecularSphereAssembly({
 
     if (!reducedMotion) {
       if (!drag.isDragging) {
-        autoSpin.current.y += (0.13 + drag.vy) * dt;
-        autoSpin.current.x += (0.045 + drag.vx) * dt;
+        autoSpin.current.y += (0.12 + drag.vy) * dt;
+        autoSpin.current.x += (0.042 + drag.vx) * dt;
         drag.vx *= 0.94;
         drag.vy *= 0.94;
       } else {
@@ -671,14 +625,14 @@ function MolecularSphereAssembly({
 
   return (
     <group ref={rootGroupRef} rotation={[0.14, 0.36, -0.06]}>
-      {/* Flared translucent glass-silver chemical bonds */}
+      {/* Seamlessly feathered flared glass bonds */}
       <instancedMesh
         ref={bondsMeshRef}
-        args={[sharedAssets.bondGeom, sharedAssets.tubeGlassMat, network.bonds.length]}
+        args={[sharedAssets.bondGeom, sharedAssets.bondGlassMat, network.bonds.length]}
         frustumCulled={false}
       />
 
-      {/* Geodesic + internal crystal glass atoms (rendered back-to-front via transparent sorting) */}
+      {/* Spacious hollow shell of glossy crystal glass atoms */}
       {network.atoms.map((atom, idx) => (
         <mesh
           key={atom.id}
@@ -694,7 +648,7 @@ function MolecularSphereAssembly({
         />
       ))}
 
-      {/* Subtle ambient glass bokeh droplets around perimeter */}
+      {/* Subtle ambient glass droplets */}
       <instancedMesh
         ref={dropletsMeshRef}
         args={[sharedAssets.sphereGeom, sharedAssets.dropletMat, network.droplets.length]}
@@ -743,18 +697,18 @@ export function MolecularSphereCanvas({
         dragVelocityRef.current.isDragging = false;
         lastDragPos.current = null;
       }}
-      aria-label="Interactive 3D glassmorphism molecular sphere"
+      aria-label="Interactive 3D hollow glassmorphism molecular sphere"
     >
       <Canvas
         dpr={[1, 1.75]}
-        camera={{ position: [0, 0, 11.7], fov: 40 }}
+        camera={{ position: [0, 0, 12.0], fov: 42 }}
         gl={{
           alpha: true,
           antialias: true,
           preserveDrawingBuffer: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.2,
+          toneMappingExposure: 1.24,
         }}
       >
         <MolecularSphereAssembly

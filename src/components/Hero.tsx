@@ -118,28 +118,28 @@ export function Hero({ onEnquireNow }: HeroProps) {
         className="absolute inset-0 h-full w-full object-cover object-[65%_center] sm:object-center will-change-transform"
       />
 
-      {/* Deep Blue-Indigo-Violet Atmospheric Overlays preserving lab depth */}
-      <div aria-hidden="true" className="absolute inset-0 bg-[#151342]/32" />
+      {/* Deep Blue-Indigo-Violet Atmospheric Overlays calming background to highlight the 3D sphere */}
+      <div aria-hidden="true" className="absolute inset-0 bg-[#13113B]/50" />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#1D1B56]/92 via-[#1D1B56]/68 to-[#2F2B78]/48"
+        className="absolute inset-0 bg-gradient-to-r from-[#1D1B56]/95 via-[#1D1B56]/80 to-[#241F66]/72"
       />
 
       {/* Subtle Ambient Sphere Halo & Restrained Bottom-Left Light Streak */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_96%_50%,rgba(166,142,250,0.3),rgba(117,112,176,0.18)_32%,transparent_62%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_96%_50%,rgba(166,142,250,0.34),rgba(117,112,176,0.2)_32%,transparent_64%)]"
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-[42rem] -rotate-12 bg-gradient-to-r from-transparent via-[#88B1CD]/22 to-transparent blur-xl"
       />
 
-      {/* Massive Half-Visible Interactive 3D Glass-and-Chrome Molecular Globe Centered at Right Viewport Edge */}
+      {/* Massive Half-Visible Interactive 3D Hollow Glass Molecular Sphere Centered at Right Viewport Edge */}
       <div
         className="
           pointer-events-auto absolute left-full top-1/2 z-10
-          h-[clamp(400px,62.5vw,1145px)] w-[clamp(400px,62.5vw,1145px)]
+          h-[clamp(440px,68vw,1240px)] w-[clamp(440px,68vw,1240px)]
           -translate-x-1/2 -translate-y-1/2
           opacity-55 sm:opacity-75 md:opacity-95 lg:opacity-100
         "
