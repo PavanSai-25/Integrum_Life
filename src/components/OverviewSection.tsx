@@ -1,7 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
-  FileDown,
   FlaskConical,
   Layers,
   Microscope,
@@ -51,16 +50,7 @@ export function OverviewSection() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <a
-              href="/docs/Integrum-Life-Sciences-Company-Profile.pdf"
-              download="Integrum-Life-Sciences-Company-Profile.pdf"
-              className="inline-flex items-center gap-2 rounded-lg border border-[#1D1B56]/25 bg-[#F4F5FA] px-4 py-3 font-[Manrope] text-sm font-semibold text-[#1D1B56] transition-colors hover:border-[#7570B0] hover:bg-white"
-            >
-              <FileDown className="h-4 w-4 text-[#7570B0]" />
-              <span>Download Company Profile</span>
-            </a>
-
+          <div className="shrink-0">
             <button
               type="button"
               onClick={scrollToServices}

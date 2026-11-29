@@ -33,6 +33,7 @@ export const NAV_ITEMS: NavLinkItem[] = [
   { id: 'expertise', label: 'Expertise', href: '#expertise' },
   { id: 'leadership', label: 'Leadership Team', href: '#leadership' },
   { id: 'facilities', label: 'Facilities', href: '#facilities' },
+  { id: 'pilot-plant', label: 'Pilot Plant', href: '#pilot-plant' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 
@@ -177,7 +178,7 @@ export const CORE_TECHNICAL_CAPABILITIES: NumberedCapability[] = [
   {
     code: '02',
     title: 'Gram to multi-kilogram level synthesis',
-    detail: 'Bridging milligram discovery to multi-kilogram batch delivery.',
+    detail: 'Bridging laboratory discovery to pilot-plant batch delivery.',
   },
   {
     code: '03',
@@ -311,6 +312,27 @@ export const RD_LAB_PHOTOS: FacilityPhoto[] = [
   { src: '/media/rd-lab-5.webp', caption: 'Pragatinagar 3,500 sq. ft. R&D laboratory suite' },
   { src: '/media/rd-lab-1.webp', caption: 'Rotary evaporation and temperature control setup' },
   { src: '/media/rd-lab-2.webp', caption: 'Dual rotary evaporator distillation stations' },
+];
+
+export const PILOT_PLANT_PHOTOS: FacilityPhoto[] = [
+  { src: '/media/pilot-1.webp', caption: 'Khajipally 4,000 sq. ft. Pilot Plant glass reactor bay' },
+  { src: '/media/pilot-2.webp', caption: 'Multi-reactor modular glass assembly line' },
+  { src: '/media/pilot-4.webp', caption: '50 L, 100 L, and 200 L all-glass reactor vessels' },
+  { src: '/media/pilot-3.webp', caption: 'Glass condenser towers and scale-up vessels' },
+  { src: '/media/pilot-5.webp', caption: 'Reactor assembly with modular containment framing' },
+];
+
+export const PILOT_PLANT_EQUIPMENT: string[] = [
+  '3 × 200 L all-glass reactors',
+  '1 × 100 L all-glass reactor',
+  '1 × 50 L all-glass reactor',
+  '10 kilolitre effluent tank',
+  '2 × 5 HP vacuum pumps',
+  'Scrub-blowing system',
+  '2 PP Nutsch filters',
+  'Hot air oven',
+  '4 Modulus work benches',
+  'Multiple trollies and stands',
 ];
 
 export const CONTACT_SERVICE_OPTIONS: string[] = [

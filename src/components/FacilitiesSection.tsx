@@ -1,35 +1,45 @@
-import { Expand, FlaskRound, MapPin } from 'lucide-react';
-import { RD_LAB_PHOTOS } from '../data/corporateData';
+import { Check, Expand, Factory, FlaskRound, MapPin } from 'lucide-react';
+import {
+  PILOT_PLANT_EQUIPMENT,
+  PILOT_PLANT_PHOTOS,
+  RD_LAB_PHOTOS,
+} from '../data/corporateData';
 import type { LightboxPhoto } from '../types/corporate';
 
 interface FacilitiesSectionProps {
   onOpenGallery: (photos: LightboxPhoto[], startIndex: number) => void;
 }
 
-const GALLERY_PHOTOS: LightboxPhoto[] = RD_LAB_PHOTOS.map((photo) => ({
+const RD_GALLERY_PHOTOS: LightboxPhoto[] = RD_LAB_PHOTOS.map((photo) => ({
   src: photo.src,
   caption: photo.caption,
-  facilityName: 'Research & Development Laboratory — Pragatinagar, Hyderabad (3,500 sq. ft.)',
+  facilityName: 'Facility 01: Research & Development Laboratory — Pragatinagar, Hyderabad (3,500 sq. ft.)',
+}));
+
+const PILOT_GALLERY_PHOTOS: LightboxPhoto[] = PILOT_PLANT_PHOTOS.map((photo) => ({
+  src: photo.src,
+  caption: photo.caption,
+  facilityName: 'Facility 02: Pilot Plant — Khajipally (4,000 sq. ft.)',
 }));
 
 export function FacilitiesSection({ onOpenGallery }: FacilitiesSectionProps) {
   return (
     <section id="facilities" className="bg-[#F4F5FA] py-20 lg:py-24 scroll-mt-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-16 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold tracking-[0.14em] text-[#168C89] uppercase">
             Infrastructure
           </p>
           <h2 className="mt-2 font-[Manrope] text-3xl font-bold tracking-tight text-[#1D1B56] sm:text-4xl">
-            Our Facility
+            Our Facilities
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
-            Dedicated 3,500 sq. ft. Research and Development Laboratory in Pragatinagar, Hyderabad.
+            Dedicated synthetic R&amp;D and modular pilot-scale facilities in Telangana, India.
           </p>
         </div>
 
-        {/* RESEARCH AND DEVELOPMENT LABORATORY */}
-        <div className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
+        {/* FACILITY 01: RESEARCH AND DEVELOPMENT LABORATORY */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
           <div className="flex flex-col justify-between gap-5 border-b border-slate-100 pb-6 md:flex-row md:items-center">
             <div className="flex items-start gap-3.5">
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7570B0]/12 text-[#7570B0]">
@@ -38,7 +48,7 @@ export function FacilitiesSection({ onOpenGallery }: FacilitiesSectionProps) {
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-[#7570B0] uppercase">
                   <MapPin className="h-3.5 w-3.5" />
-                  <span>3,500 sq. ft. · Pragatinagar, Hyderabad</span>
+                  <span>Facility 01 · 3,500 sq. ft. · Pragatinagar, Hyderabad</span>
                 </div>
                 <h3 className="mt-0.5 font-[Manrope] text-2xl font-bold text-[#1D1B56]">
                   Research and Development Laboratory
@@ -52,11 +62,11 @@ export function FacilitiesSection({ onOpenGallery }: FacilitiesSectionProps) {
           </div>
 
           <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {GALLERY_PHOTOS.map((photo, index) => (
+            {RD_GALLERY_PHOTOS.map((photo, index) => (
               <button
                 key={photo.src}
                 type="button"
-                onClick={() => onOpenGallery(GALLERY_PHOTOS, index)}
+                onClick={() => onOpenGallery(RD_GALLERY_PHOTOS, index)}
                 className="group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5FA] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7570B0]"
               >
                 <img
@@ -73,6 +83,84 @@ export function FacilitiesSection({ onOpenGallery }: FacilitiesSectionProps) {
                 </div>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* FACILITY 02: PILOT PLANT */}
+        <div id="pilot-plant" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-9 scroll-mt-20">
+          <div className="flex flex-col justify-between gap-5 border-b border-slate-100 pb-6 md:flex-row md:items-center">
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#168C89]/12 text-[#168C89]">
+                <Factory className="h-5.5 w-5.5" />
+              </span>
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-[#168C89] uppercase">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span>Facility 02 · 4,000 sq. ft. · Khajipally</span>
+                </div>
+                <h3 className="mt-0.5 font-[Manrope] text-2xl font-bold text-[#1D1B56]">
+                  Pilot Plant
+                </h3>
+              </div>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-slate-600">
+              Purpose-built 4,000 sq. ft. pilot plant featuring modular all-glass reactor assemblies,
+              vacuum systems, scrubbing infrastructure, and filtration units.
+            </p>
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Pilot Plant Photos */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8">
+              {PILOT_GALLERY_PHOTOS.map((photo, index) => (
+                <button
+                  key={photo.src}
+                  type="button"
+                  onClick={() => onOpenGallery(PILOT_GALLERY_PHOTOS, index)}
+                  className={`group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5FA] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#168C89] ${
+                    index === 0 ? 'sm:col-span-2' : ''
+                  }`}
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.caption}
+                    loading="lazy"
+                    className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                      index === 0 ? 'aspect-[16/9]' : 'aspect-[4/3]'
+                    }`}
+                  />
+                  <span className="absolute right-2.5 top-2.5 rounded-full bg-[#1D1B56]/75 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    <Expand className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="border-t border-slate-100 bg-white px-3.5 py-2.5">
+                    <p className="text-xs font-medium text-[#1D1B56]">{photo.caption}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Verified Equipment List */}
+            <div className="rounded-xl border border-slate-200 bg-[#F4F5FA] p-6 lg:col-span-4">
+              <p className="text-xs font-bold tracking-[0.14em] text-[#7570B0] uppercase">
+                Custom Equipment
+              </p>
+              <h4 className="mt-1 font-[Manrope] text-lg font-bold text-[#1D1B56]">
+                Installed Pilot Plant Systems
+              </h4>
+              <ul className="mt-5 space-y-3">
+                {PILOT_PLANT_EQUIPMENT.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-sm font-medium text-[#1D1B56]"
+                  >
+                    <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#168C89] text-white">
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </div>

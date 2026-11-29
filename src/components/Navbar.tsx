@@ -55,7 +55,7 @@ export function Navbar({ onEnquireNow }: NavbarProps) {
         </a>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-4 lg:flex xl:gap-6" aria-label="Primary Navigation">
+        <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5" aria-label="Primary Navigation">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.id}
@@ -64,7 +64,7 @@ export function Navbar({ onEnquireNow }: NavbarProps) {
                 e.preventDefault();
                 navigateTo(item.href);
               }}
-              className={`font-[Inter] text-[13.5px] font-medium whitespace-nowrap transition-colors ${
+              className={`font-[Inter] text-[12.5px] xl:text-[13.5px] font-medium whitespace-nowrap transition-colors ${
                 scrolled
                   ? 'text-[#1D1B56] hover:text-[#7570B0]'
                   : 'text-white/95 hover:text-[#88B1CD]'
