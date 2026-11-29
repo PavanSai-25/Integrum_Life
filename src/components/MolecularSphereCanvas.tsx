@@ -429,7 +429,6 @@ function MolecularSphereAssembly({
   dragVelocityRef,
 }: MolecularSceneProps) {
   const rootGroupRef = useRef<THREE.Group>(null);
-  const arcGroupRef = useRef<THREE.Group>(null);
   const bondsMeshRef = useRef<THREE.InstancedMesh>(null);
   const dropletsMeshRef = useRef<THREE.InstancedMesh>(null);
   const atomMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
@@ -450,8 +449,6 @@ function MolecularSphereAssembly({
     const seg = compact ? 22 : 34;
     const sphereGeom = new THREE.SphereGeometry(1, seg, seg);
     const bondGeom = createGlassBondGeometry();
-    const arcOuterGeom = new THREE.TorusGeometry(3.44, 0.042, 18, 144);
-    const arcInnerGeom = new THREE.TorusGeometry(3.34, 0.022, 14, 128);
 
     const sphereGlassMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -499,8 +496,6 @@ function MolecularSphereAssembly({
     return {
       sphereGeom,
       bondGeom,
-      arcOuterGeom,
-      arcInnerGeom,
       sphereGlassMat,
       hoverGlassMat,
       tubeGlassMat,
@@ -512,8 +507,6 @@ function MolecularSphereAssembly({
     return () => {
       sharedAssets.sphereGeom.dispose();
       sharedAssets.bondGeom.dispose();
-      sharedAssets.arcOuterGeom.dispose();
-      sharedAssets.arcInnerGeom.dispose();
       sharedAssets.sphereGlassMat.dispose();
       sharedAssets.hoverGlassMat.dispose();
       sharedAssets.tubeGlassMat.dispose();
@@ -595,11 +588,6 @@ function MolecularSphereAssembly({
       root.rotation.x = autoSpin.current.x + smoothTilt.current.x + scrollProg * 0.25;
       root.rotation.y = autoSpin.current.y + smoothTilt.current.y + scrollProg * 0.5;
       root.rotation.z = autoSpin.current.z;
-
-      if (arcGroupRef.current) {
-        arcGroupRef.current.rotation.z = elapsed * 0.04;
-        arcGroupRef.current.rotation.y = 0.24 + Math.sin(elapsed * 0.18) * 0.08;
-      }
     } else {
       root.rotation.set(0.14 + scrollProg * 0.15, 0.36 + scrollProg * 0.25, -0.06);
     }
@@ -683,16 +671,6 @@ function MolecularSphereAssembly({
 
   return (
     <group ref={rootGroupRef} rotation={[0.14, 0.36, -0.06]}>
-      {/* Smooth crystal-glass perimeter arcs defining a proper circular spherical contour */}
-      <group ref={arcGroupRef} rotation={[0.06, 0.24, 0]}>
-        <mesh geometry={sharedAssets.arcOuterGeom} material={sharedAssets.tubeGlassMat} />
-        <mesh
-          geometry={sharedAssets.arcInnerGeom}
-          material={sharedAssets.tubeGlassMat}
-          rotation={[0.42, -0.58, 0.18]}
-        />
-      </group>
-
       {/* Flared translucent glass-silver chemical bonds */}
       <instancedMesh
         ref={bondsMeshRef}
