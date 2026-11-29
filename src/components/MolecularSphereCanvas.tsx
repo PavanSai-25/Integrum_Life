@@ -237,29 +237,29 @@ function createGlassmorphismStudioEnv(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#F5F8FF');
-  grad.addColorStop(0.18, '#B8D4FF');
-  grad.addColorStop(0.42, '#2B2870');
-  grad.addColorStop(0.52, '#111038');
-  grad.addColorStop(0.68, '#4F49A8');
-  grad.addColorStop(0.86, '#9EC4FA');
-  grad.addColorStop(1.0, '#EEF4FF');
+  grad.addColorStop(0.0, '#FFFFFF');
+  grad.addColorStop(0.18, '#E6E1FF');
+  grad.addColorStop(0.42, '#352A7D');
+  grad.addColorStop(0.52, '#161144');
+  grad.addColorStop(0.68, '#5E51B8');
+  grad.addColorStop(0.86, '#D0C5FF');
+  grad.addColorStop(1.0, '#F5F2FF');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Luminous violet/lavender optical bounce lobe
-  const violetGlow = ctx.createRadialGradient(355, 138, 10, 355, 138, 125);
-  violetGlow.addColorStop(0, 'rgba(196, 178, 255, 0.92)');
-  violetGlow.addColorStop(0.5, 'rgba(139, 132, 232, 0.5)');
+  // Luminous violet/lavender optical bounce lobe matching Integrum violet identity
+  const violetGlow = ctx.createRadialGradient(355, 138, 10, 355, 138, 130);
+  violetGlow.addColorStop(0, 'rgba(216, 198, 255, 0.95)');
+  violetGlow.addColorStop(0.5, 'rgba(154, 134, 245, 0.58)');
   violetGlow.addColorStop(1, 'rgba(139, 132, 232, 0)');
   ctx.fillStyle = violetGlow;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Ice-blue left-upper specular lobe
-  const iceGlow = ctx.createRadialGradient(132, 82, 8, 132, 82, 105);
-  iceGlow.addColorStop(0, 'rgba(205, 238, 255, 0.9)');
-  iceGlow.addColorStop(1, 'rgba(205, 238, 255, 0)');
-  ctx.fillStyle = iceGlow;
+  // Silver-lavender left-upper specular lobe (replaces sky cyan with crisp pearl-silver)
+  const pearlGlow = ctx.createRadialGradient(132, 82, 8, 132, 82, 108);
+  pearlGlow.addColorStop(0, 'rgba(242, 238, 255, 0.92)');
+  pearlGlow.addColorStop(1, 'rgba(220, 212, 255, 0)');
+  ctx.fillStyle = pearlGlow;
   ctx.fillRect(0, 0, 512, 256);
 
   // Crisp studio softbox key windows (sharp lens reflections on glass)
@@ -346,31 +346,31 @@ const GLASS_SPHERE_FRAGMENT_SHADER = /* glsl */ `
     vec3 reflDir = reflect(-V, N);
     vec3 reflected = texture2D(uEnvMap, dirToEquirectUV(reflDir)).rgb;
 
-    // Signature optical glass meniscus: deep sapphire-indigo contrast band just inside rim,
-    // luminous clear-ice/violet center glow
+    // Signature optical glass meniscus: deep indigo-violet contrast band just inside rim,
+    // luminous pearl-silver center glow
     float innerContrast = smoothstep(0.14, 0.42, ndotv);
-    vec3 glassBody = refracted * mix(vec3(0.45, 0.46, 0.85), vec3(1.05, 1.08, 1.25), innerContrast);
+    vec3 glassBody = refracted * mix(vec3(0.46, 0.38, 0.92), vec3(1.1, 1.06, 1.24), innerContrast);
 
-    // Razor-sharp Fresnel silver-lavender-white crystal rim
+    // Razor-sharp Fresnel lavender-pearl-white crystal rim
     float fresnel = pow(1.0 - ndotv, 2.35);
-    vec3 rimGlowColor = mix(vec3(0.74, 0.72, 1.0), vec3(0.95, 0.98, 1.0), fresnel);
+    vec3 rimGlowColor = mix(vec3(0.84, 0.76, 1.0), vec3(0.99, 0.98, 1.0), fresnel);
 
-    // Dual studio specular hotspots (key window + lavender lower caustic)
+    // Dual studio specular hotspots (crisp silver-white key + lavender-violet lower caustic)
     vec3 keyDir = normalize(vec3(-0.48, 0.62, 0.68));
-    float keySpec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 115.0) * 1.75;
+    float keySpec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 115.0) * 1.85;
 
     vec3 secDir = normalize(vec3(0.55, -0.45, 0.58));
-    float secSpec = pow(max(dot(N, normalize(secDir + V)), 0.0), 50.0) * 0.82;
+    float secSpec = pow(max(dot(N, normalize(secDir + V)), 0.0), 50.0) * 0.88;
 
-    vec3 finalColor = mix(glassBody, reflected * 1.12, clamp(fresnel * 1.25, 0.0, 0.95));
+    vec3 finalColor = mix(glassBody, reflected * 1.14, clamp(fresnel * 1.25, 0.0, 0.95));
     finalColor += rimGlowColor * (fresnel * 0.55);
-    finalColor += vec3(0.98, 0.99, 1.0) * keySpec + vec3(0.78, 0.74, 1.0) * secSpec;
+    finalColor += vec3(1.0, 0.99, 1.0) * keySpec + vec3(0.86, 0.76, 1.0) * secSpec;
 
     // Hover state boosts violet-silver crystal brilliance
-    finalColor = mix(finalColor, finalColor * 1.3 + vec3(0.22, 0.24, 0.48), uHover);
+    finalColor = mix(finalColor, finalColor * 1.3 + vec3(0.26, 0.22, 0.5), uHover);
 
     // Translucent crystal glass center letting hero lab background pass cleanly through
-    float alpha = clamp(mix(0.26, 0.96, fresnel * 1.15 + keySpec * 0.55), 0.0, 0.98);
+    float alpha = clamp(mix(0.28, 0.96, fresnel * 1.15 + keySpec * 0.55), 0.0, 0.98);
     alpha = max(alpha, uHover * 0.85);
 
     gl_FragColor = vec4(finalColor * vInstanceTint, alpha);
@@ -400,13 +400,13 @@ const GLASS_TUBE_FRAGMENT_SHADER = /* glsl */ `
     vec3 refr = texture2D(uEnvMap, dirToEquirectUV(refract(-V, N, 0.67))).rgb;
 
     float fresnel = pow(1.0 - ndotv, 1.9);
-    vec3 edgeHighlight = mix(vec3(0.72, 0.78, 1.0), vec3(1.0, 1.0, 1.0), fresnel);
+    vec3 edgeHighlight = mix(vec3(0.84, 0.78, 1.0), vec3(1.0, 1.0, 1.0), fresnel);
 
     vec3 keyDir = normalize(vec3(-0.5, 0.65, 0.65));
-    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 64.0) * 1.25;
+    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 64.0) * 1.3;
 
-    vec3 col = mix(refr * vec3(0.75, 0.8, 1.05), refl * 1.15, fresnel);
-    col += edgeHighlight * (fresnel * 0.5) + vec3(0.95, 0.97, 1.0) * spec;
+    vec3 col = mix(refr * vec3(0.72, 0.66, 1.06), refl * 1.16, fresnel);
+    col += edgeHighlight * (fresnel * 0.5) + vec3(0.98, 0.97, 1.0) * spec;
 
     float alpha = clamp(mix(0.28, 0.94, fresnel * 1.2 + spec * 0.45), 0.0, 0.96);
     gl_FragColor = vec4(col * vInstanceTint, alpha);
@@ -521,7 +521,7 @@ function MolecularSphereAssembly({
     };
   }, [sharedAssets]);
 
-  const defaultBondTint = useMemo(() => new THREE.Color('#DCE8FF'), []);
+  const defaultBondTint = useMemo(() => new THREE.Color('#F0ECFF'), []);
   const highlightBondTint = useMemo(() => new THREE.Color('#FFFFFF'), []);
 
   useEffect(() => {
