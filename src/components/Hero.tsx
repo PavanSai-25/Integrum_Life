@@ -135,13 +135,13 @@ export function Hero({ onEnquireNow }: HeroProps) {
         className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-[42rem] -rotate-12 bg-gradient-to-r from-transparent via-[#88B1CD]/22 to-transparent blur-xl"
       />
 
-      {/* Massive Half-Visible Interactive 3D Glass-and-Chrome Molecular Sphere Centered at Right Viewport Edge */}
+      {/* Massive Half-Visible Interactive 3D Glass-and-Chrome Molecular Globe Centered at Right Viewport Edge */}
       <div
         className="
           pointer-events-auto absolute left-full top-1/2 z-10
-          h-[clamp(380px,62vw,1160px)] w-[clamp(380px,62vw,1160px)]
+          h-[clamp(400px,62.5vw,1145px)] w-[clamp(400px,62.5vw,1145px)]
           -translate-x-1/2 -translate-y-1/2
-          opacity-50 sm:opacity-70 md:opacity-95 lg:opacity-100
+          opacity-55 sm:opacity-75 md:opacity-95 lg:opacity-100
         "
       >
         <WebGLErrorBoundary>

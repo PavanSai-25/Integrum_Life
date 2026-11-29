@@ -8,7 +8,7 @@ interface AtomNode {
   position: THREE.Vector3;
   radius: number;
   phase: number;
-  tier: 'core' | 'mid' | 'outer' | 'terminal';
+  layer: 'outer' | 'mid' | 'inner';
   neighborBondIds: number[];
 }
 
@@ -37,221 +37,199 @@ function seededRandom(seed: number): () => number {
 }
 
 /**
- * Generates an isotropic, genuinely 3D organic ball-and-stick molecular globe
- * with tetrahedral/dendritic branching, varied atom radii, open negative space,
- * and a clear 1:1:1 spherical silhouette (no geodesic cage or vertical stretching).
+ * Generates a dense, genuinely 3D spherical molecular globe combining:
+ * 1) Multi-shell Fibonacci sphere distribution (equal X/Y/Z bounds -> true globe)
+ * 2) Controlled organic perturbation and spatially bounded molecular clustering
+ *    (adjacent valence-capped bonds, no distant cross-sphere rods, no rigid cage).
  */
 function buildMolecularNetwork(compact: boolean): MolecularNetworkData {
-  const rand = seededRandom(421907);
+  const rand = seededRandom(731903);
   const atoms: AtomNode[] = [];
   const bonds: BondEdge[] = [];
   const edgeSet = new Set<string>();
   const up = new THREE.Vector3(0, 1, 0);
 
-  const SPHERE_RADIUS = 3.35;
-  const MIN_SEPARATION = compact ? 1.15 : 0.94;
+  const OUTER_RADIUS = 3.28;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
-  const isFarEnough = (candidate: THREE.Vector3, minDist: number): boolean => {
-    for (let i = 0; i < atoms.length; i++) {
-      if (atoms[i].position.distanceToSquared(candidate) < minDist * minDist) {
-        return false;
+  const addShell = (
+    count: number,
+    baseRadius: number,
+    radialJitter: number,
+    tangentJitter: number,
+    sizeRange: [number, number],
+    layer: AtomNode['layer'],
+    phaseOffset: number,
+  ) => {
+    for (let i = 0; i < count; i++) {
+      const y = 1 - ((i + 0.5) / count) * 2;
+      const rXZ = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i + phaseOffset;
+
+      const unit = new THREE.Vector3(
+        Math.cos(theta) * rXZ,
+        y,
+        Math.sin(theta) * rXZ,
+      );
+
+      // Add subtle tangent organic irregularity while keeping global 1:1:1 sphericity
+      const jitter = new THREE.Vector3(
+        (rand() - 0.5) * tangentJitter,
+        (rand() - 0.5) * tangentJitter,
+        (rand() - 0.5) * tangentJitter,
+      );
+      const dir = unit.clone().add(jitter).normalize();
+      const rad = baseRadius + (rand() - 0.5) * radialJitter;
+      const pos = dir.multiplyScalar(rad);
+
+      // Prevent overlapping atoms
+      const minGap = compact ? 0.58 : 0.48;
+      let tooClose = false;
+      for (let k = 0; k < atoms.length; k++) {
+        if (atoms[k].position.distanceToSquared(pos) < minGap * minGap) {
+          tooClose = true;
+          break;
+        }
       }
+      if (tooClose) continue;
+
+      const radius = sizeRange[0] + rand() * (sizeRange[1] - sizeRange[0]);
+      atoms.push({
+        id: atoms.length,
+        position: pos,
+        radius,
+        phase: rand() * Math.PI * 2,
+        layer,
+        neighborBondIds: [],
+      });
     }
-    return true;
   };
 
-  const addAtom = (
-    position: THREE.Vector3,
-    radius: number,
-    tier: AtomNode['tier'],
-  ): number => {
-    const id = atoms.length;
+  // Multi-shell Fibonacci distribution for consistent density across the entire globe
+  addShell(
+    compact ? 38 : 78,
+    OUTER_RADIUS,
+    0.42,
+    0.22,
+    compact ? [0.16, 0.27] : [0.15, 0.27],
+    'outer',
+    0,
+  );
+  addShell(
+    compact ? 18 : 38,
+    OUTER_RADIUS * 0.65,
+    0.4,
+    0.26,
+    compact ? [0.17, 0.28] : [0.16, 0.28],
+    'mid',
+    1.1,
+  );
+  addShell(
+    compact ? 8 : 16,
+    OUTER_RADIUS * 0.32,
+    0.3,
+    0.24,
+    compact ? [0.18, 0.3] : [0.18, 0.3],
+    'inner',
+    2.3,
+  );
+
+  // Add central focal atom if well separated
+  let centerFree = true;
+  for (let i = 0; i < atoms.length; i++) {
+    if (atoms[i].position.length() < 0.65) {
+      centerFree = false;
+      break;
+    }
+  }
+  if (centerFree) {
     atoms.push({
-      id,
-      position,
-      radius,
-      phase: rand() * Math.PI * 2,
-      tier,
+      id: atoms.length,
+      position: new THREE.Vector3(0, 0, 0),
+      radius: 0.28,
+      phase: 0,
+      layer: 'inner',
       neighborBondIds: [],
     });
-    return id;
-  };
+  }
 
-  const addBond = (aIdx: number, bIdx: number) => {
-    if (aIdx === bIdx) return;
-    const key = aIdx < bIdx ? `${aIdx}-${bIdx}` : `${bIdx}-${aIdx}`;
-    if (edgeSet.has(key)) return;
-    edgeSet.add(key);
+  // Controlled organic molecular graph: connect only spatially adjacent atoms,
+  // mixing valence 2, 3, and 4 so it reads as interconnected chemical clusters
+  // rather than a uniform triangulated geodesic wireframe.
+  const maxBondLen = compact ? 1.48 : 1.24;
+  const minBondLen = 0.52;
 
-    const a = atoms[aIdx];
-    const b = atoms[bIdx];
+  const tryBond = (i: number, j: number) => {
+    if (i === j) return false;
+    const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+    if (edgeSet.has(key)) return false;
+
+    const a = atoms[i];
+    const b = atoms[j];
     const delta = new THREE.Vector3().subVectors(b.position, a.position);
     const dist = delta.length();
-    if (dist < 0.45) return;
+    if (dist < minBondLen || dist > maxBondLen) return false;
 
-    // Extend bond slightly inside each transparent glass atom surface so its
-    // flared metallic bell seats cleanly like a glass-blown ball-and-socket joint.
-    const embedA = a.radius * 0.42;
-    const embedB = b.radius * 0.42;
+    edgeSet.add(key);
+
+    // Dock bond endpoints cleanly inside adjacent glass spheres
+    const embedA = a.radius * 0.55;
+    const embedB = b.radius * 0.55;
     const dir = delta.clone().normalize();
     const start = a.position.clone().addScaledVector(dir, embedA);
     const end = b.position.clone().addScaledVector(dir, -embedB);
+    const span = Math.max(0.18, start.distanceTo(end));
     const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-    const span = Math.max(0.24, start.distanceTo(end));
     const quat = new THREE.Quaternion().setFromUnitVectors(up, dir);
 
     const bondId = bonds.length;
     bonds.push({
       id: bondId,
-      a: aIdx,
-      b: bIdx,
+      a: i,
+      b: j,
       mid,
       quat,
       length: span,
-      radius: Math.min(a.radius, b.radius) * (0.145 + rand() * 0.03),
+      radius: compact ? 0.029 : 0.025, // consistent thin chrome cylinder
     });
 
     a.neighborBondIds.push(bondId);
     b.neighborBondIds.push(bondId);
+    return true;
   };
 
-  // 1. Hero central atom + tetrahedral inner core hub
-  const centerId = addAtom(new THREE.Vector3(0, 0, 0), 0.44, 'core');
+  for (let i = 0; i < atoms.length; i++) {
+    const source = atoms[i];
+    const candidates: Array<{ j: number; dist: number }> = [];
 
-  const tetraDirs = [
-    new THREE.Vector3(1, 1, 1).normalize(),
-    new THREE.Vector3(1, -1, -1).normalize(),
-    new THREE.Vector3(-1, 1, -1).normalize(),
-    new THREE.Vector3(-1, -1, 1).normalize(),
-  ];
-
-  const coreHubIds: number[] = [];
-  for (let i = 0; i < tetraDirs.length; i++) {
-    const dir = tetraDirs[i]
-      .clone()
-      .add(
-        new THREE.Vector3(
-          (rand() - 0.5) * 0.25,
-          (rand() - 0.5) * 0.25,
-          (rand() - 0.5) * 0.25,
-        ),
-      )
-      .normalize();
-    const pos = dir.multiplyScalar(1.38 + rand() * 0.24);
-    const hubId = addAtom(pos, 0.34 + rand() * 0.1, 'core');
-    addBond(centerId, hubId);
-    coreHubIds.push(hubId);
-  }
-
-  // 2. Grow organic mid-layer branches radially outward from core hubs
-  const midHubIds: number[] = [];
-  const branchesPerCore = compact ? 3 : 4;
-
-  for (const parentId of coreHubIds) {
-    const parent = atoms[parentId];
-    const radialOut = parent.position.clone().normalize();
-    let created = 0;
-    let attempts = 0;
-
-    while (created < branchesPerCore && attempts < 28) {
-      attempts++;
-      const jitter = new THREE.Vector3(
-        rand() - 0.5,
-        rand() - 0.5,
-        rand() - 0.5,
-      ).normalize();
-      const dir = radialOut.clone().multiplyScalar(0.58).addScaledVector(jitter, 0.72).normalize();
-      const step = 1.12 + rand() * 0.34;
-      const candidate = parent.position.clone().addScaledVector(dir, step);
-      const distFromOrigin = candidate.length();
-
-      if (distFromOrigin < 1.5 || distFromOrigin > SPHERE_RADIUS * 0.85) continue;
-      if (!isFarEnough(candidate, MIN_SEPARATION * 0.94)) continue;
-
-      const midId = addAtom(candidate, 0.25 + rand() * 0.13, 'mid');
-      addBond(parentId, midId);
-      midHubIds.push(midId);
-      created++;
-    }
-  }
-
-  // 3. Grow outer spherical envelope + delicate terminal glass atoms for an unmistakable globe
-  const outerShellTarget = compact ? 18 : 34;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const outerIds: number[] = [];
-
-  for (let i = 0; i < outerShellTarget; i++) {
-    const y = 1 - ((i + 0.5) / outerShellTarget) * 2;
-    const radialXZ = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = goldenAngle * i + (rand() - 0.5) * 0.36;
-    const rad = SPHERE_RADIUS * (0.88 + (rand() - 0.5) * 0.14);
-    const candidate = new THREE.Vector3(
-      Math.cos(theta) * radialXZ * rad,
-      y * rad,
-      Math.sin(theta) * radialXZ * rad,
-    );
-
-    if (!isFarEnough(candidate, MIN_SEPARATION * 0.88)) continue;
-
-    // Connect to the nearest 1 inner/mid atom (never creating dense outer geodesic triangles)
-    let bestId = -1;
-    let bestDist = Infinity;
     for (let j = 0; j < atoms.length; j++) {
-      if (atoms[j].tier === 'terminal') continue;
-      const d = candidate.distanceTo(atoms[j].position);
-      if (d < bestDist && atoms[j].neighborBondIds.length < 4) {
-        bestDist = d;
-        bestId = j;
+      if (i === j) continue;
+      const dist = source.position.distanceTo(atoms[j].position);
+      if (dist >= minBondLen && dist <= maxBondLen) {
+        candidates.push({ j, dist });
       }
     }
 
-    if (bestId !== -1 && bestDist < 2.35) {
-      const outerId = addAtom(candidate, 0.21 + rand() * 0.15, 'outer');
-      addBond(bestId, outerId);
-      outerIds.push(outerId);
+    candidates.sort((a, b) => a.dist - b.dist);
+
+    // Organic chemical valence variation (2-4 neighbors) avoids rigid repeating lattice
+    const targetDegree = source.layer === 'inner' ? 4 : rand() < 0.25 ? 2 : 3;
+
+    for (let k = 0; k < candidates.length && source.neighborBondIds.length < targetDegree; k++) {
+      const targetIdx = candidates[k].j;
+      if (atoms[targetIdx].neighborBondIds.length >= 4) continue;
+      // Small stochastic skip on 3rd neighbor creates organic molecular cluster openings
+      if (k === 2 && rand() < 0.22) continue;
+      tryBond(i, targetIdx);
+    }
+
+    // Ensure no orphan floating atoms remain disconnected
+    if (source.neighborBondIds.length === 0 && candidates.length > 0) {
+      tryBond(i, candidates[0].j);
     }
   }
 
-  // 4. Add terminal pendant glass spheres + selective organic internal cross-links
-  const terminalBudget = compact ? 9 : 16;
-  for (let t = 0; t < terminalBudget; t++) {
-    const sourcePool = [...midHubIds, ...outerIds];
-    if (sourcePool.length === 0) break;
-    const hostId = sourcePool[Math.floor(rand() * sourcePool.length)];
-    const host = atoms[hostId];
-    if (!host || host.neighborBondIds.length >= 4) continue;
-
-    const dir = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5)
-      .addScaledVector(host.position.clone().normalize(), 0.4)
-      .normalize();
-    const candidate = host.position.clone().addScaledVector(dir, 0.92 + rand() * 0.34);
-
-    if (candidate.length() > SPHERE_RADIUS + 0.12) continue;
-    if (!isFarEnough(candidate, MIN_SEPARATION * 0.78)) continue;
-
-    const termId = addAtom(candidate, 0.15 + rand() * 0.1, 'terminal');
-    addBond(hostId, termId);
-  }
-
-  // 5. Selective ring-forming bridges inside core/mid layers (organic 5/6-rings, max degree <= 4)
-  for (let i = 0; i < midHubIds.length; i++) {
-    const aId = midHubIds[i];
-    const a = atoms[aId];
-    if (a.neighborBondIds.length >= 3) continue;
-
-    for (let j = i + 1; j < midHubIds.length; j++) {
-      const bId = midHubIds[j];
-      const b = atoms[bId];
-      if (b.neighborBondIds.length >= 3) continue;
-      const d = a.position.distanceTo(b.position);
-      if (d > 1.05 && d < 1.75 && rand() < 0.42) {
-        addBond(aId, bId);
-        break;
-      }
-    }
-  }
-
-  // Re-center exact geometric centroid to (0, 0, 0) so rotation is balanced
+  // Re-center exact geometric centroid to (0, 0, 0) for symmetrical rotation
   const centroid = new THREE.Vector3();
   for (const a of atoms) centroid.add(a.position);
   centroid.divideScalar(atoms.length);
@@ -262,78 +240,83 @@ function buildMolecularNetwork(compact: boolean): MolecularNetworkData {
 }
 
 /**
- * Smooth flared hourglass bond geometry matching blown glass / chrome socket joints:
- * slim cylindrical shaft in the middle flaring smoothly into bell sockets at both ends.
+ * Slim polished cylindrical bond geometry with subtle rounded socket fillets
+ * at both endpoints (thin elegant chemical bonds, not heavy support pipes).
  */
-function createFlaredBondGeometry(): THREE.LatheGeometry {
+function createThinChromeBondGeometry(): THREE.LatheGeometry {
   const points: THREE.Vector2[] = [];
-  const steps = 22;
+  const steps = 16;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const y = t - 0.5; // -0.5 .. +0.5
-    const endNorm = Math.abs(y) * 2; // 0 at middle -> 1 at atom socket
-    const flare = Math.pow(endNorm, 3.4) * 1.15;
-    points.push(new THREE.Vector2(1.0 + flare, y));
+    const y = t - 0.5;
+    const endDist = Math.abs(y) * 2; // 0 middle -> 1 at socket
+    const endFillet = endDist > 0.78 ? Math.pow((endDist - 0.78) / 0.22, 2) * 0.42 : 0;
+    points.push(new THREE.Vector2(1.0 + endFillet, y));
   }
-  const geom = new THREE.LatheGeometry(points, 20);
+  const geom = new THREE.LatheGeometry(points, 14);
   geom.computeVertexNormals();
   return geom;
 }
 
 /**
- * Procedural equirectangular studio reflection dome texture:
- * uses predominantly deep negative-fill slate-indigo studio walls so transparent glass
- * spheres stay crystal clear with crisp dark meniscus edges, silver rim crescents, and
- * sharp 2x3 bright studio softbox window reflections rather than milky white wash.
+ * High-luminance studio cyclorama texture mapped into <Environment>
+ * providing white softbox panes, ice-blue & silver sky gradients,
+ * and soft violet/lavender environmental fill without dark black voids.
  */
-function createStudioEnvironmentTexture(): THREE.CanvasTexture {
+function createLuminousHdrTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  // Rich 3-stop studio cyclorama: cool silver-blue sky -> deep slate-indigo horizon -> icy lower bounce
+  // Rich twilight indigo-violet studio cyclorama keeps clear glass interiors
+  // transparent (no white washout) while sharp softboxes gleam vividly on rims.
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#DCE7FA');
-  grad.addColorStop(0.22, '#6A7AA8');
-  grad.addColorStop(0.45, '#121836');
-  grad.addColorStop(0.54, '#070A1A');
-  grad.addColorStop(0.68, '#283363');
-  grad.addColorStop(0.86, '#9BB7E0');
-  grad.addColorStop(1.0, '#EBF3FF');
+  grad.addColorStop(0.0, '#46549E');
+  grad.addColorStop(0.24, '#242B68');
+  grad.addColorStop(0.5, '#171C4B');
+  grad.addColorStop(0.76, '#272E6E');
+  grad.addColorStop(1.0, '#5064AB');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Subtle cool-lavender side ambient reflection
-  const lavenderGlow = ctx.createRadialGradient(365, 148, 8, 365, 148, 125);
-  lavenderGlow.addColorStop(0, 'rgba(146, 142, 232, 0.55)');
-  lavenderGlow.addColorStop(1, 'rgba(146, 142, 232, 0)');
-  ctx.fillStyle = lavenderGlow;
+  // Soft violet-lavender lateral reflection arc
+  const violetFill = ctx.createRadialGradient(365, 142, 10, 365, 142, 115);
+  violetFill.addColorStop(0, 'rgba(170, 154, 255, 0.72)');
+  violetFill.addColorStop(1, 'rgba(170, 154, 255, 0)');
+  ctx.fillStyle = violetFill;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Crisp 2x3 studio softbox window reflection (upper-left key light)
+  // Cool ice-blue side studio key glow
+  const iceFill = ctx.createRadialGradient(135, 96, 8, 135, 96, 95);
+  iceFill.addColorStop(0, 'rgba(162, 212, 255, 0.72)');
+  iceFill.addColorStop(1, 'rgba(162, 212, 255, 0)');
+  ctx.fillStyle = iceFill;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Crisp white overhead 2x3 studio softbox window reflections
   ctx.fillStyle = '#FFFFFF';
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
-      ctx.fillRect(56 + col * 34, 34 + row * 22, 27, 16);
+      ctx.fillRect(58 + col * 34, 32 + row * 22, 27, 16);
     }
   }
 
-  // Crisp secondary rim softbox window (right)
-  ctx.fillStyle = '#ECF4FF';
+  // Secondary bright silver rim softbox
+  ctx.fillStyle = '#F2F7FF';
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 2; col++) {
-      ctx.fillRect(348 + col * 34, 48 + row * 20, 26, 15);
+      ctx.fillRect(348 + col * 34, 46 + row * 20, 27, 14);
     }
   }
 
-  // Bright icy lower crescent rim reflection
-  const lowerRibbon = ctx.createLinearGradient(80, 0, 430, 0);
-  lowerRibbon.addColorStop(0, 'rgba(180, 212, 246, 0)');
-  lowerRibbon.addColorStop(0.5, 'rgba(242, 248, 255, 0.92)');
-  lowerRibbon.addColorStop(1, 'rgba(180, 212, 246, 0)');
+  // Crisp icy silver lower lens caustic ribbon
+  const lowerRibbon = ctx.createLinearGradient(90, 0, 420, 0);
+  lowerRibbon.addColorStop(0, 'rgba(200, 226, 255, 0)');
+  lowerRibbon.addColorStop(0.5, 'rgba(240, 248, 255, 0.92)');
+  lowerRibbon.addColorStop(1, 'rgba(200, 226, 255, 0)');
   ctx.fillStyle = lowerRibbon;
-  ctx.fillRect(80, 206, 350, 12);
+  ctx.fillRect(90, 206, 330, 11);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -341,79 +324,6 @@ function createStudioEnvironmentTexture(): THREE.CanvasTexture {
   tex.needsUpdate = true;
   return tex;
 }
-
-const CRYSTAL_VERTEX_SHADER = /* glsl */ `
-  varying vec3 vWorldNormal;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vWorldPos = worldPos.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
-  }
-`;
-
-const CRYSTAL_FRAGMENT_SHADER = /* glsl */ `
-  uniform sampler2D uEnvMap;
-  uniform float uHover;
-  varying vec3 vWorldNormal;
-  varying vec3 vWorldPos;
-
-  const float PI = 3.14159265359;
-
-  vec2 dirToEquirectUV(vec3 dir) {
-    float u = atan(dir.z, dir.x) / (2.0 * PI) + 0.5;
-    float v = asin(clamp(dir.y, -1.0, 1.0)) / PI + 0.5;
-    return vec2(u, v);
-  }
-
-  void main() {
-    vec3 N = normalize(vWorldNormal);
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    float ndotv = clamp(dot(N, V), 0.0, 1.0);
-
-    // Chromatic optical refraction (3-channel dispersion through blown crystal sphere)
-    vec3 refrR = refract(-V, N, 1.0 / 1.50);
-    vec3 refrG = refract(-V, N, 1.0 / 1.53);
-    vec3 refrB = refract(-V, N, 1.0 / 1.56);
-
-    float r = texture2D(uEnvMap, dirToEquirectUV(refrR)).r;
-    float g = texture2D(uEnvMap, dirToEquirectUV(refrG)).g;
-    float b = texture2D(uEnvMap, dirToEquirectUV(refrB)).b;
-    vec3 refractedColor = vec3(r, g, b);
-
-    // Glossy mirror surface reflection of studio softbox windows & silver horizon
-    vec3 reflDir = reflect(-V, N);
-    vec3 reflectedColor = texture2D(uEnvMap, dirToEquirectUV(reflDir)).rgb;
-
-    // Dark total-internal-reflection meniscus ring near inner sphere rim + crisp optical core
-    float meniscus = smoothstep(0.16, 0.44, ndotv);
-    vec3 interiorColor = refractedColor * mix(vec3(0.42, 0.48, 0.7), vec3(1.08, 1.12, 1.2), meniscus);
-
-    // Schlick Fresnel blend + pinpoint specular studio key & silver rim highlight
-    float fresnel = 0.08 + 0.92 * pow(1.0 - ndotv, 2.4);
-    vec3 keyDir = normalize(vec3(-0.55, 0.65, 0.65));
-    vec3 halfVec = normalize(keyDir + V);
-    float spec = pow(max(dot(N, halfVec), 0.0), 110.0) * 1.65;
-
-    vec3 rimDir = normalize(vec3(0.55, -0.5, 0.55));
-    vec3 rimHalf = normalize(rimDir + V);
-    float rimSpec = pow(max(dot(N, rimHalf), 0.0), 55.0) * 0.75;
-
-    vec3 crystal = mix(interiorColor, reflectedColor * 1.15, clamp(fresnel * 1.25, 0.0, 0.98));
-    crystal += vec3(0.96, 0.98, 1.0) * spec + vec3(0.82, 0.9, 1.0) * rimSpec;
-
-    // Subtle cool lavender-ice hover brilliance when pointer inspects an atom
-    crystal = mix(crystal, crystal * 1.28 + vec3(0.2, 0.24, 0.48), uHover);
-
-    // Clear crystal glass core (68% transparent so lab scene shines cleanly through) + crisp gleaming rim
-    float alpha = mix(0.32, 0.96, clamp(fresnel + spec * 0.65, 0.0, 1.0));
-    alpha = max(alpha, uHover * 0.8);
-
-    gl_FragColor = vec4(crystal, alpha);
-  }
-`;
 
 interface MolecularSceneProps {
   compact: boolean;
@@ -438,53 +348,69 @@ function MolecularAssembly({
   const prevHoveredAtomRef = useRef<number | null>(null);
 
   const network = useMemo(() => buildMolecularNetwork(compact), [compact]);
-  const studioEnvTexture = useMemo(() => createStudioEnvironmentTexture(), []);
+  const hdrTexture = useMemo(() => createLuminousHdrTexture(), []);
 
   useEffect(() => {
     return () => {
-      studioEnvTexture.dispose();
+      hdrTexture.dispose();
     };
-  }, [studioEnvTexture]);
+  }, [hdrTexture]);
 
   const sharedAssets = useMemo(() => {
-    const seg = compact ? 24 : 36;
+    const seg = compact ? 18 : 26;
     const sphereGeom = new THREE.SphereGeometry(1, seg, seg);
-    const bondGeom = createFlaredBondGeometry();
+    const bondGeom = createThinChromeBondGeometry();
 
-    // True optical crystal shader with 3-channel refraction, studio softbox reflection,
-    // dark Fresnel meniscus depth, and crisp silver-white highlights
-    const glassMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uEnvMap: { value: studioEnvTexture },
-        uHover: { value: 0.0 },
-      },
-      vertexShader: CRYSTAL_VERTEX_SHADER,
-      fragmentShader: CRYSTAL_FRAGMENT_SHADER,
-      transparent: true,
-      depthWrite: true,
-    });
-
-    const hoverGlassMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uEnvMap: { value: studioEnvTexture },
-        uHover: { value: 1.0 },
-      },
-      vertexShader: CRYSTAL_VERTEX_SHADER,
-      fragmentShader: CRYSTAL_FRAGMENT_SHADER,
-      transparent: true,
-      depthWrite: true,
-    });
-
-    // Polished liquid-silver metallic bonds (illuminated cleanly so rods look bright silver)
-    const bondMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#E8F0FC'),
-      emissive: new THREE.Color('#4E5F94'),
-      emissiveIntensity: 0.3,
-      metalness: 0.9,
-      roughness: 0.12,
+    // Crystal-clear high-transmission optical glass: crisp studio softboxes,
+    // silver/ice-blue/lavender Fresnel rims, transparent interior over lab backdrop
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFFFFF'),
+      attenuationColor: new THREE.Color('#C4D6FF'),
+      attenuationDistance: 4.5,
+      transmission: 0.94,
+      thickness: 0.95,
+      ior: 1.54,
+      roughness: 0.015,
+      metalness: 0.02,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
+      specularColor: new THREE.Color('#FFFFFF'),
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
+      clearcoatRoughness: 0.012,
+      iridescence: 0.14,
+      iridescenceIOR: 1.34,
+      envMapIntensity: 1.5,
+    });
+
+    const hoverGlassMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFFFFF'),
+      attenuationColor: new THREE.Color('#D5DCFF'),
+      attenuationDistance: 3.5,
+      transmission: 0.85,
+      thickness: 1.1,
+      ior: 1.56,
+      roughness: 0.01,
+      metalness: 0.08,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
+      specularColor: new THREE.Color('#FFFFFF'),
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.01,
+      iridescence: 0.75,
+      iridescenceIOR: 1.38,
       envMapIntensity: 2.5,
+    });
+
+    // Thin mirror-polished chrome silver bonds
+    const bondMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#F2F6FC'),
+      emissive: new THREE.Color('#8FA3CC'),
+      emissiveIntensity: 0.24,
+      metalness: 0.96,
+      roughness: 0.09,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.4,
     });
 
     return {
@@ -494,7 +420,7 @@ function MolecularAssembly({
       hoverGlassMat,
       bondMat,
     };
-  }, [compact, studioEnvTexture]);
+  }, [compact]);
 
   useEffect(() => {
     return () => {
@@ -506,7 +432,7 @@ function MolecularAssembly({
     };
   }, [sharedAssets]);
 
-  const defaultBondColor = useMemo(() => new THREE.Color('#DCE5F5'), []);
+  const defaultBondColor = useMemo(() => new THREE.Color('#EFF4FC'), []);
   const highlightBondColor = useMemo(() => new THREE.Color('#FFFFFF'), []);
 
   useEffect(() => {
@@ -530,7 +456,7 @@ function MolecularAssembly({
   }, [network, defaultBondColor]);
 
   const smoothTilt = useRef({ x: 0, y: 0 });
-  const autoSpin = useRef({ x: 0.16, y: 0.38, z: -0.08 });
+  const autoSpin = useRef({ x: 0.18, y: 0.4, z: -0.05 });
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -543,8 +469,8 @@ function MolecularAssembly({
 
     if (!reducedMotion) {
       if (!drag.isDragging) {
-        autoSpin.current.y += (0.11 + drag.vy) * dt;
-        autoSpin.current.x += (0.04 + drag.vx) * dt;
+        autoSpin.current.y += (0.12 + drag.vy) * dt;
+        autoSpin.current.x += (0.042 + drag.vx) * dt;
         drag.vx *= 0.94;
         drag.vy *= 0.94;
       } else {
@@ -563,13 +489,13 @@ function MolecularAssembly({
         0.06,
       );
 
-      root.position.y = Math.sin(elapsed * 0.5) * 0.08 - scrollProg * 0.45;
-      root.position.z = scrollProg * 0.5;
-      root.rotation.x = autoSpin.current.x + smoothTilt.current.x + scrollProg * 0.28;
-      root.rotation.y = autoSpin.current.y + smoothTilt.current.y + scrollProg * 0.55;
-      root.rotation.z = autoSpin.current.z + Math.sin(elapsed * 0.28) * 0.05;
+      root.position.y = Math.sin(elapsed * 0.52) * 0.07 - scrollProg * 0.4;
+      root.position.z = scrollProg * 0.45;
+      root.rotation.x = autoSpin.current.x + smoothTilt.current.x + scrollProg * 0.25;
+      root.rotation.y = autoSpin.current.y + smoothTilt.current.y + scrollProg * 0.5;
+      root.rotation.z = autoSpin.current.z + Math.sin(elapsed * 0.28) * 0.04;
     } else {
-      root.rotation.set(0.18 + scrollProg * 0.18, 0.38 + scrollProg * 0.3, -0.06);
+      root.rotation.set(0.18 + scrollProg * 0.15, 0.4 + scrollProg * 0.25, -0.05);
     }
 
     const hovered = hoveredAtomRef.current;
@@ -606,9 +532,9 @@ function MolecularAssembly({
         const mesh = atomMeshRefs.current[i];
         if (!mesh) continue;
         const atom = network.atoms[i];
-        const targetMult = hovered === i ? 1.24 : 1.0;
-        const subtlePulse = reducedMotion ? 1.0 : 1.0 + Math.sin(elapsed * 1.1 + atom.phase) * 0.018;
-        scales[i] = THREE.MathUtils.lerp(scales[i], targetMult * subtlePulse, 0.14);
+        const targetMult = hovered === i ? 1.26 : 1.0;
+        const pulse = reducedMotion ? 1.0 : 1.0 + Math.sin(elapsed * 1.15 + atom.phase) * 0.018;
+        scales[i] = THREE.MathUtils.lerp(scales[i], targetMult * pulse, 0.14);
         const r = atom.radius * scales[i];
         mesh.scale.set(r, r, r);
       }
@@ -636,22 +562,23 @@ function MolecularAssembly({
 
   return (
     <>
+      {/* Crisp high-contrast HDR studio dome without diffuse washout */}
       <Environment resolution={512} frames={1}>
         <mesh scale={80}>
           <sphereGeometry args={[1, 48, 32]} />
-          <meshBasicMaterial map={studioEnvTexture} side={THREE.BackSide} />
+          <meshBasicMaterial map={hdrTexture} side={THREE.BackSide} />
         </mesh>
       </Environment>
 
-      <group ref={rootGroupRef} rotation={[0.16, 0.38, -0.08]}>
-        {/* Polished Silver Flared Chemical Bonds (rendered in opaque pass so glass refracts them) */}
+      <group ref={rootGroupRef} rotation={[0.18, 0.4, -0.05]}>
+        {/* Thin Polished Silver/Chrome Molecular Bonds */}
         <instancedMesh
           ref={bondsMeshRef}
           args={[sharedAssets.bondGeom, sharedAssets.bondMat, network.bonds.length]}
           frustumCulled={false}
         />
 
-        {/* Transparent Crystal-Clear Glass Atoms with Individual Hover Raycasting */}
+        {/* Dense 3D Spherical Transparent Glass Atoms */}
         {network.atoms.map((atom, idx) => (
           <mesh
             key={atom.id}
@@ -710,11 +637,11 @@ export function MolecularSphereCanvas({
         dragVelocityRef.current.isDragging = false;
         lastDragPos.current = null;
       }}
-      aria-label="Interactive 3D glass and chrome molecular sphere"
+      aria-label="Interactive 3D transparent glass and silver molecular globe"
     >
       <Canvas
         dpr={[1, 1.75]}
-        camera={{ position: [0, 0, 11.9], fov: 40 }}
+        camera={{ position: [0, 0, 11.4], fov: 40 }}
         gl={{
           alpha: true,
           antialias: true,
@@ -724,10 +651,10 @@ export function MolecularSphereCanvas({
           toneMappingExposure: 1.15,
         }}
       >
-        <ambientLight intensity={0.14} color="#DCE6FF" />
-        <directionalLight position={[-6, 7, 9]} intensity={1.75} color="#FFFFFF" />
-        <directionalLight position={[6, -5, 4]} intensity={1.15} color="#88B1CD" />
-        <directionalLight position={[-4, -6, 3]} intensity={0.8} color="#9EA8F8" />
+        <ambientLight intensity={0.12} color="#E6EEFF" />
+        <directionalLight position={[-6, 7, 9]} intensity={1.7} color="#FFFFFF" />
+        <directionalLight position={[6, -5, 4]} intensity={1.15} color="#B8D6F8" />
+        <directionalLight position={[-4, -6, 3]} intensity={0.95} color="#A89CFF" />
 
         <MolecularAssembly
           compact={compact}
