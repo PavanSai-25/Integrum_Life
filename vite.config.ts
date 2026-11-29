@@ -11,6 +11,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'vendor-motion', test: /node_modules[\\/]framer-motion/ },
+            { name: 'vendor-three', test: /node_modules[\\/](three|@react-three)/ },
           ],
         },
       },
