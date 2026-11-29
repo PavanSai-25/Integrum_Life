@@ -108,7 +108,7 @@ export function AboutUs() {
         </div>
 
         {/* B. OUR VISION Banner */}
-        <div className="mt-14 rounded-xl bg-[#1D1B56] px-6 py-7 text-white sm:px-10">
+        <div id="vision-mission" className="mt-14 rounded-xl bg-[#1D1B56] px-6 py-7 text-white scroll-mt-24 sm:px-10">
           <p className="text-xs font-bold tracking-[0.16em] text-[#88B1CD] uppercase">Our Vision</p>
           <p className="mt-2 font-[Manrope] text-xl font-semibold italic leading-snug sm:text-2xl">
             &ldquo;{COMPANY_VISION}&rdquo;
@@ -152,7 +152,7 @@ export function AboutUs() {
         </div>
 
         {/* E. WHY INTEGRUM */}
-        <div className="mt-10 rounded-xl border border-slate-200 bg-white p-7 sm:p-9">
+        <div id="why-integrum" className="mt-10 rounded-xl border border-slate-200 bg-white p-7 scroll-mt-24 sm:p-9">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-md">
               <p className="text-xs font-bold tracking-[0.14em] text-[#168C89] uppercase">

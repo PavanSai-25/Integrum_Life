@@ -31,12 +31,47 @@ export const BRAND_INFO = {
 
 export const NAV_ITEMS: NavLinkItem[] = [
   { id: 'home', label: 'Home', href: '#hero' },
-  { id: 'about', label: 'About Us', href: '#about' },
-  { id: 'services', label: 'Services', href: '#services' },
-  { id: 'expertise', label: 'Expertise', href: '#expertise' },
+  {
+    id: 'about',
+    label: 'About Us',
+    href: '#about',
+    children: [
+      { label: 'Company Overview', href: '#overview' },
+      { label: 'Who We Are', href: '#about' },
+      { label: 'Vision, Mission & Values', href: '#vision-mission' },
+      { label: 'Why Integrum', href: '#why-integrum' },
+    ],
+  },
+  {
+    id: 'services',
+    label: 'Services',
+    href: '#services',
+    children: [
+      { label: '01 · CRDMO', serviceId: 'crdmo' },
+      { label: '02 · Fine Chemicals', serviceId: 'fine-chemicals' },
+      { label: '03 · Impurities', serviceId: 'impurities' },
+      { label: '04 · Non-GMP Manufacturing', serviceId: 'non-gmp-manufacturing' },
+    ],
+  },
+  {
+    id: 'expertise',
+    label: 'Expertise',
+    href: '#expertise',
+    children: [
+      { label: 'Core Technical Capabilities', href: '#technical-capabilities' },
+      { label: 'Core Chemistry Capabilities', href: '#chemistry-capabilities' },
+    ],
+  },
   { id: 'leadership', label: 'Leadership Team', href: '#leadership' },
-  { id: 'facilities', label: 'Facilities', href: '#facilities' },
-  { id: 'pilot-plant', label: 'Pilot Plant', href: '#pilot-plant' },
+  {
+    id: 'facilities',
+    label: 'Facilities',
+    href: '#facilities',
+    children: [
+      { label: 'R&D Laboratory (Pragatinagar)', href: '#rd-lab' },
+      { label: 'Pilot Plant (Khajipally)', href: '#pilot-plant' },
+    ],
+  },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 

@@ -38,51 +38,98 @@ export function FacilitiesSection({ onOpenGallery }: FacilitiesSectionProps) {
           </p>
         </div>
 
-        {/* FACILITY 01: RESEARCH AND DEVELOPMENT LABORATORY */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
-          <div className="flex flex-col justify-between gap-5 border-b border-slate-100 pb-6 md:flex-row md:items-center">
-            <div className="flex items-start gap-3.5">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7570B0]/12 text-[#7570B0]">
-                <FlaskRound className="h-5.5 w-5.5" />
-              </span>
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-[#7570B0] uppercase">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>Facility 01 · 3,500 sq. ft. · Pragatinagar, Hyderabad</span>
+        {/* FACILITY 01: HIGHLIGHTED RESEARCH AND DEVELOPMENT LABORATORY */}
+        <div
+          id="rd-lab"
+          className="overflow-hidden rounded-2xl border border-[#7570B0]/35 bg-white shadow-[0_14px_38px_rgba(29,27,86,0.08)] scroll-mt-20"
+        >
+          {/* Deep Navy & Violet Showcase Banner */}
+          <div className="bg-gradient-to-br from-[#1D1B56] via-[#1D1B56] to-[#34307A] p-6 text-white sm:p-9">
+            <div className="flex flex-col justify-between gap-5 border-b border-white/15 pb-6 md:flex-row md:items-center">
+              <div className="flex items-start gap-3.5">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-[#88B1CD]">
+                  <FlaskRound className="h-5.5 w-5.5" />
+                </span>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-[#88B1CD] uppercase">
+                    <MapPin className="h-3.5 w-3.5 text-[#88B1CD]" />
+                    <span>Facility 01 · 3,500 sq. ft. · Pragatinagar, Hyderabad</span>
+                  </div>
+                  <h3 className="mt-0.5 font-[Manrope] text-2xl font-bold text-white sm:text-[28px]">
+                    Research and Development Laboratory
+                  </h3>
                 </div>
-                <h3 className="mt-0.5 font-[Manrope] text-2xl font-bold text-[#1D1B56]">
-                  Research and Development Laboratory
-                </h3>
+              </div>
+              <p className="max-w-md text-sm leading-relaxed text-slate-200">
+                Equipped for multi-step route scouting, fume-hood synthesis, rotary evaporation,
+                and analytical preparation supporting CRDMO and impurity synthesis programs.
+              </p>
+            </div>
+
+            {/* Verified R&D Lab Highlights */}
+            <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+              <div className="rounded-xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-bold tracking-wider text-[#88B1CD] uppercase">
+                  Laboratory Area
+                </p>
+                <p className="mt-0.5 font-[Manrope] text-base font-bold text-white">
+                  3,500 Sq. Ft.
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-bold tracking-wider text-[#88B1CD] uppercase">
+                  Core Focus
+                </p>
+                <p className="mt-0.5 font-[Manrope] text-base font-bold text-white">
+                  Route Scouting &amp; R&amp;D
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-bold tracking-wider text-[#88B1CD] uppercase">
+                  Workflows
+                </p>
+                <p className="mt-0.5 font-[Manrope] text-base font-bold text-white">
+                  Synthesis &amp; Distillation
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-bold tracking-wider text-[#88B1CD] uppercase">
+                  Location
+                </p>
+                <p className="mt-0.5 font-[Manrope] text-base font-bold text-white">
+                  Pragatinagar, HYD
+                </p>
               </div>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-slate-600">
-              Equipped for multi-step route scouting, fume-hood synthesis, rotary evaporation, and
-              analytical preparation from milligram to multi-kilogram development workflows.
-            </p>
           </div>
 
-          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {RD_GALLERY_PHOTOS.map((photo, index) => (
-              <button
-                key={photo.src}
-                type="button"
-                onClick={() => onOpenGallery(RD_GALLERY_PHOTOS, index)}
-                className="group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5FA] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7570B0]"
-              >
-                <img
-                  src={photo.src}
-                  alt={photo.caption}
-                  loading="lazy"
-                  className="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-                <span className="absolute right-2.5 top-2.5 rounded-full bg-[#1D1B56]/75 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                  <Expand className="h-3.5 w-3.5" />
-                </span>
-                <div className="border-t border-slate-100 bg-white px-3.5 py-2.5">
-                  <p className="text-xs font-medium text-[#1D1B56]">{photo.caption}</p>
-                </div>
-              </button>
-            ))}
+          {/* Gradient Accent Strip */}
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#7570B0] via-[#88B1CD] to-[#168C89]" />
+
+          <div className="p-6 sm:p-9">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {RD_GALLERY_PHOTOS.map((photo, index) => (
+                <button
+                  key={photo.src}
+                  type="button"
+                  onClick={() => onOpenGallery(RD_GALLERY_PHOTOS, index)}
+                  className="group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F4F5FA] text-left transition-all duration-200 hover:border-[#7570B0]/50 hover:shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7570B0]"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.caption}
+                    loading="lazy"
+                    className="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute right-2.5 top-2.5 rounded-full bg-[#1D1B56]/80 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    <Expand className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="border-t border-slate-100 bg-white px-3.5 py-2.5">
+                    <p className="text-xs font-medium text-[#1D1B56]">{photo.caption}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

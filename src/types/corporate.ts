@@ -1,7 +1,14 @@
+export interface DropdownNavItem {
+  label: string;
+  href?: string;
+  serviceId?: string;
+}
+
 export interface NavLinkItem {
   id: string;
   label: string;
   href: string;
+  children?: DropdownNavItem[];
 }
 
 export type BusinessIconType = 'crdmo' | 'fine-chemicals' | 'impurities' | 'non-gmp';

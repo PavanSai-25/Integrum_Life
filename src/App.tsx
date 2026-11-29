@@ -54,7 +54,10 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-white text-[#1D1B56]">
-        <Navbar onEnquireNow={scrollToEnquiryForm} />
+        <Navbar
+          onEnquireNow={scrollToEnquiryForm}
+          onSelectService={handleSelectService}
+        />
 
         <main>
           <Hero onEnquireNow={scrollToEnquiryForm} />

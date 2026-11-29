@@ -81,11 +81,12 @@ export function TechnicalExpertise() {
 
         {/* SECTION A: CORE TECHNICAL CAPABILITIES (Distinctive Showcase) */}
         <motion.div
+          id="technical-capabilities"
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_32px_rgba(29,27,86,0.05)]"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_32px_rgba(29,27,86,0.05)] scroll-mt-20"
         >
           {/* Deep Navy 3-Pillar Architecture Header */}
           <div className="bg-gradient-to-br from-[#1D1B56] via-[#1D1B56] to-[#34307A] p-6 text-white sm:p-9">
@@ -167,11 +168,12 @@ export function TechnicalExpertise() {
 
         {/* SECTION B: CORE CHEMISTRY CAPABILITIES (12 items) */}
         <motion.div
+          id="chemistry-capabilities"
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-9"
+          className="rounded-2xl border border-slate-200 bg-white p-6 scroll-mt-20 sm:p-9"
         >
           <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
