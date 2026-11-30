@@ -60,7 +60,7 @@ export function App() {
         />
 
         <main>
-          <Hero onEnquireNow={scrollToEnquiryForm} />
+          <Hero onEnquireNow={scrollToEnquiryForm} onSelectService={handleSelectService} />
           <OverviewSection />
           <AboutUs />
           <ServicesGrid
