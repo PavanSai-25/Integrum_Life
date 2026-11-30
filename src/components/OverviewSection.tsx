@@ -23,10 +23,18 @@ function AreaIcon({ type }: { type: BusinessIconType }) {
   }
 }
 
-export function OverviewSection() {
+interface OverviewSectionProps {
+  onExploreServices?: () => void;
+}
+
+export function OverviewSection({ onExploreServices }: OverviewSectionProps) {
   const prefersReducedMotion = useReducedMotion();
 
   const scrollToServices = () => {
+    if (onExploreServices) {
+      onExploreServices();
+      return;
+    }
     document.querySelector('#services')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 

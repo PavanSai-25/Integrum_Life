@@ -6,10 +6,15 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 interface FooterProps {
   onSelectService: (serviceId: string) => void;
+  onNavigate?: (href: string) => void;
 }
 
-export function Footer({ onSelectService }: FooterProps) {
+export function Footer({ onSelectService, onNavigate }: FooterProps) {
   const scrollTo = (selector: string) => {
+    if (onNavigate) {
+      onNavigate(selector);
+      return;
+    }
     const el = document.querySelector(selector);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });

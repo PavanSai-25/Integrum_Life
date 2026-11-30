@@ -107,9 +107,10 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundar
 interface HeroProps {
   onEnquireNow: () => void;
   onSelectService: (serviceId: string) => void;
+  onExploreCapabilities?: () => void;
 }
 
-export function Hero({ onEnquireNow, onSelectService }: HeroProps) {
+export function Hero({ onEnquireNow, onSelectService, onExploreCapabilities }: HeroProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const heroRef = useRef<HTMLElement>(null);
   const leftContentRef = useRef<HTMLDivElement>(null);
@@ -299,7 +300,7 @@ export function Hero({ onEnquireNow, onSelectService }: HeroProps) {
           <div data-hero-ctas className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center">
             <button
               type="button"
-              onClick={() => scrollTo('#expertise')}
+              onClick={() => (onExploreCapabilities ? onExploreCapabilities() : scrollTo('#expertise'))}
               className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#7570B0] px-5.5 py-3 font-[Manrope] text-sm font-semibold text-white shadow-[0_6px_22px_-4px_rgba(167,139,250,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#8680C6] hover:shadow-[0_10px_28px_-4px_rgba(167,139,250,0.65)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D8CCFF]"
             >
               <span>Explore Our Capabilities</span>
@@ -420,8 +421,8 @@ export function Hero({ onEnquireNow, onSelectService }: HeroProps) {
       {/* Subtle Bottom Scroll Indicator */}
       <button
         type="button"
-        onClick={() => scrollTo('#overview')}
-        aria-label="Scroll to company overview"
+        onClick={() => scrollTo('#about')}
+        aria-label="Scroll to About Us section"
         className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 inline-flex flex-col items-center gap-1 text-xs font-medium tracking-wider text-slate-100/95 transition-colors hover:text-white cursor-pointer"
       >
         <span className="text-[11px] uppercase tracking-[0.14em]">Scroll</span>

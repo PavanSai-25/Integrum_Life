@@ -6,15 +6,23 @@ import type { DropdownNavItem } from '../types/corporate';
 import { IntegrumLogo, SocialLinksBar } from './BrandLogo';
 
 interface NavbarProps {
+  forceLightSurface?: boolean;
+  onNavigate: (href: string) => void;
   onEnquireNow: () => void;
   onSelectService: (serviceId: string) => void;
 }
 
-export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
+export function Navbar({
+  forceLightSurface = false,
+  onNavigate,
+  onEnquireNow,
+  onSelectService,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
+  const isLightBar = scrolled || mobileOpen || forceLightSurface;
 
   useEffect(() => {
     const onScroll = () => {
@@ -41,10 +49,7 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
       onEnquireNow();
       return;
     }
-    const target = document.querySelector(href);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    onNavigate(href);
   };
 
   const handleChildClick = (child: DropdownNavItem) => {
@@ -62,7 +67,7 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
   return (
     <header
       className={`fixed left-0 right-0 top-0 z-50 w-full transition-all duration-300 ${
-        scrolled || mobileOpen
+        isLightBar
           ? 'border-b border-slate-200 bg-white/96 shadow-[0_4px_20px_rgba(29,27,86,0.06)] backdrop-blur-md'
           : 'border-b border-white/15 bg-[#1D1B56]/30 backdrop-blur-[2px]'
       }`}
@@ -77,7 +82,7 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
           aria-label="Integrum Life Sciences Home"
           className="shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7570B0]"
         >
-          <IntegrumLogo variant={scrolled || mobileOpen ? 'light' : 'hero'} />
+          <IntegrumLogo variant={isLightBar ? 'light' : 'hero'} />
         </a>
 
         {/* Desktop Navigation with Dropdowns */}
@@ -102,7 +107,7 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
                   aria-expanded={hasChildren ? isOpen : undefined}
                   aria-haspopup={hasChildren ? 'menu' : undefined}
                   className={`inline-flex items-center gap-1 py-2 font-[Inter] text-[13px] font-medium whitespace-nowrap transition-colors xl:text-[13.5px] ${
-                    scrolled
+                    isLightBar
                       ? 'text-[#1D1B56] hover:text-[#7570B0]'
                       : 'text-white/95 hover:text-[#88B1CD]'
                   }`}
@@ -150,12 +155,12 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
 
         {/* Right Controls: Social Icons + Enquire Now */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          <SocialLinksBar tone={scrolled ? 'light' : 'hero'} />
+          <SocialLinksBar tone={isLightBar ? 'light' : 'hero'} />
           <button
             type="button"
             onClick={onEnquireNow}
             className={`rounded-lg px-4.5 py-2.5 font-[Manrope] text-xs font-bold tracking-wide transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#88B1CD] ${
-              scrolled
+              isLightBar
                 ? 'bg-[#7570B0] text-white hover:bg-[#5D5899]'
                 : 'bg-white text-[#1D1B56] hover:bg-[#F4F5FA]'
             }`}
@@ -171,7 +176,7 @@ export function Navbar({ onEnquireNow, onSelectService }: NavbarProps) {
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileOpen}
           className={`inline-flex items-center justify-center rounded-md p-2 transition-colors lg:hidden cursor-pointer ${
-            scrolled || mobileOpen
+            isLightBar
               ? 'text-[#1D1B56] hover:bg-[#F4F5FA]'
               : 'text-white hover:bg-white/15'
           }`}

@@ -90,10 +90,18 @@ function buildHollowMolecularSphere(compact: boolean): MolecularNetworkData {
     const delta = new THREE.Vector3().subVectors(b.position, a.position);
     const dir = delta.clone().normalize();
 
-    // Seat bond collars deep enough inside the curved sphere perimeter while fading
-    // their alpha gently so joints melt liquid-smooth with zero hard seam lines
-    const start = a.position.clone().addScaledVector(dir, a.radius * 0.58);
-    const end = b.position.clone().addScaledVector(dir, -b.radius * 0.58);
+    // Anchor bond endpoints smoothly right at the outer curved surface tangent
+    // (Pythagorean collar intersection) while renderOrder=1 spheres + renderOrder=2 bonds
+    // prevent any back-facing bond from bleeding inside front spheres.
+    const bondRadius = compact ? 0.032 : 0.036;
+    const collarRadius = bondRadius * 1.38;
+    const seatA =
+      Math.sqrt(Math.max(0.01, a.radius * a.radius - collarRadius * collarRadius)) - 0.012;
+    const seatB =
+      Math.sqrt(Math.max(0.01, b.radius * b.radius - collarRadius * collarRadius)) - 0.012;
+
+    const start = a.position.clone().addScaledVector(dir, seatA);
+    const end = b.position.clone().addScaledVector(dir, -seatB);
     const span = Math.max(0.25, start.distanceTo(end));
     const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
     const quat = new THREE.Quaternion().setFromUnitVectors(up, dir);
@@ -106,7 +114,7 @@ function buildHollowMolecularSphere(compact: boolean): MolecularNetworkData {
       mid,
       quat,
       length: span,
-      radius: compact ? 0.032 : 0.036,
+      radius: bondRadius,
     });
 
     a.neighborBondIds.push(bondId);
@@ -126,21 +134,21 @@ function buildHollowMolecularSphere(compact: boolean): MolecularNetworkData {
     }
   }
 
-  // Gentle translucent floating glass droplets around perimeter (strictly inside frustum)
-  const dropletCount = compact ? 4 : 6;
+  // Keep only 3 subtle ambient bokeh orbs softly clear of the sphere rim (never overlapping joints)
+  const dropletCount = compact ? 2 : 3;
   const droplets: FloatingDroplet[] = [];
   for (let i = 0; i < dropletCount; i++) {
-    const theta = (i / dropletCount) * Math.PI * 2 + rand() * 0.35;
-    const phi = 0.72 + rand() * 1.65;
-    const rad = SPHERE_R + 0.32 + rand() * 0.25;
+    const theta = 2.45 + i * 0.42 + rand() * 0.15;
+    const phi = 0.85 + i * 0.55;
+    const rad = SPHERE_R + 0.52 + rand() * 0.18;
     droplets.push({
       basePos: new THREE.Vector3(
         rad * Math.sin(phi) * Math.cos(theta),
-        rad * Math.cos(phi) * 0.82,
+        rad * Math.cos(phi) * 0.85,
         rad * Math.sin(phi) * Math.sin(theta),
       ),
-      radius: 0.095 + rand() * 0.085,
-      speed: 0.32 + rand() * 0.35,
+      radius: 0.1 + rand() * 0.06,
+      speed: 0.28 + rand() * 0.25,
       phase: rand() * Math.PI * 2,
     });
   }
@@ -154,15 +162,15 @@ function buildHollowMolecularSphere(compact: boolean): MolecularNetworkData {
  */
 function createSeamlessBondGeometry(): THREE.LatheGeometry {
   const points: THREE.Vector2[] = [];
-  const steps = 24;
+  const steps = 28;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const y = t - 0.5;
     const endNorm = Math.abs(y) * 2;
-    const flare = Math.pow(endNorm, 2.5) * 1.1;
+    const flare = Math.pow(endNorm, 2.4) * 0.38;
     points.push(new THREE.Vector2(1.0 + flare, y));
   }
-  const geom = new THREE.LatheGeometry(points, 20);
+  const geom = new THREE.LatheGeometry(points, 22);
   geom.computeVertexNormals();
   return geom;
 }
@@ -309,14 +317,14 @@ const GLASS_SPHERE_FRAGMENT_SHADER = /* glsl */ `
     finalColor += vec3(1.0, 0.99, 1.0) * keySpec + vec3(0.88, 0.78, 1.0) * secSpec;
 
     // Subtle 3D depth separation: front hemisphere shines crisply, back hemisphere recedes softly
-    // reinforcing the hollow spherical volume
-    float depthCue = smoothstep(-4.0, 2.8, vWorldPos.z);
-    finalColor *= mix(0.68, 1.06, depthCue);
+    // reinforcing the hollow spherical volume without stealing focus behind front joints
+    float depthCue = smoothstep(-3.8, 2.4, vWorldPos.z);
+    finalColor *= mix(0.55, 1.06, depthCue);
 
     finalColor = mix(finalColor, finalColor * 1.32 + vec3(0.26, 0.22, 0.52), uHover);
 
-    float alpha = clamp(mix(0.22, 0.96, fresnel * 1.18 + keySpec * 0.55), 0.0, 0.98);
-    alpha *= mix(0.64, 1.0, depthCue);
+    float alpha = clamp(mix(0.2, 0.96, fresnel * 1.18 + keySpec * 0.55), 0.0, 0.98);
+    alpha *= mix(0.4, 1.0, depthCue);
     alpha = max(alpha, uHover * 0.85);
 
     gl_FragColor = vec4(finalColor * vInstanceTint, alpha);
@@ -350,18 +358,16 @@ const GLASS_BOND_FRAGMENT_SHADER = /* glsl */ `
     vec3 edgeHighlight = mix(vec3(0.85, 0.78, 1.0), vec3(1.0, 1.0, 1.0), fresnel);
 
     vec3 keyDir = normalize(vec3(-0.5, 0.65, 0.65));
-    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 72.0) * 1.6;
+    float spec = pow(max(dot(N, normalize(keyDir + V)), 0.0), 80.0) * 0.72;
 
-    vec3 col = mix(refr * vec3(0.74, 0.68, 1.06), refl * 1.2, fresnel);
-    col += edgeHighlight * (fresnel * 0.56) + vec3(0.99, 0.98, 1.0) * spec;
+    vec3 col = mix(refr * vec3(0.74, 0.68, 1.06), refl * 1.08, fresnel);
+    col += edgeHighlight * (fresnel * 0.45) + vec3(0.98, 0.97, 1.0) * spec;
 
-    float depthCue = smoothstep(-4.0, 2.8, vWorldPos.z);
-    col *= mix(0.62, 1.05, depthCue);
+    float depthCue = smoothstep(-3.8, 2.4, vWorldPos.z);
+    col *= mix(0.52, 1.04, depthCue);
 
-    // Gently dissolve bond ends into the curved glass wall so sockets blend seamlessly
-    float endFeather = 1.0 - smoothstep(0.26, 0.44, abs(vLocalY));
-    float alpha = clamp(mix(0.22, 0.92, fresnel * 1.15 + spec * 0.45), 0.0, 0.95);
-    alpha *= mix(0.52, 1.0, depthCue) * endFeather;
+    float alpha = clamp(mix(0.24, 0.88, fresnel * 1.1 + spec * 0.35), 0.0, 0.92);
+    alpha *= mix(0.38, 1.0, depthCue);
 
     gl_FragColor = vec4(col * vInstanceTint, alpha);
   }
@@ -625,14 +631,8 @@ function MolecularSphereAssembly({
 
   return (
     <group ref={rootGroupRef} rotation={[0.14, 0.36, -0.06]}>
-      {/* Seamlessly feathered flared glass bonds */}
-      <instancedMesh
-        ref={bondsMeshRef}
-        args={[sharedAssets.bondGeom, sharedAssets.bondGlassMat, network.bonds.length]}
-        frustumCulled={false}
-      />
-
-      {/* Spacious hollow shell of glossy crystal glass atoms */}
+      {/* Hollow shell of crystal glass atoms rendered first (renderOrder=1, depthWrite=true)
+          so hardware depth testing cleanly clips bonds at the exact 3D curved sphere wall */}
       {network.atoms.map((atom, idx) => (
         <mesh
           key={atom.id}
@@ -641,6 +641,7 @@ function MolecularSphereAssembly({
           }}
           position={atom.position}
           scale={atom.radius}
+          renderOrder={1}
           geometry={sharedAssets.sphereGeom}
           material={sharedAssets.sphereGlassMat}
           onPointerOver={(e) => handleAtomOver(idx, e)}
@@ -648,9 +649,18 @@ function MolecularSphereAssembly({
         />
       ))}
 
+      {/* Seamless flared glass bonds rendered at renderOrder=2 against sphere Z-buffer */}
+      <instancedMesh
+        ref={bondsMeshRef}
+        renderOrder={2}
+        args={[sharedAssets.bondGeom, sharedAssets.bondGlassMat, network.bonds.length]}
+        frustumCulled={false}
+      />
+
       {/* Subtle ambient glass droplets */}
       <instancedMesh
         ref={dropletsMeshRef}
+        renderOrder={3}
         args={[sharedAssets.sphereGeom, sharedAssets.dropletMat, network.droplets.length]}
         frustumCulled={false}
       />
